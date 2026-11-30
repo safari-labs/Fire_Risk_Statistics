@@ -19,6 +19,8 @@ as they are.
 from __future__ import annotations
 
 import csv
+import datetime
+import os
 import json
 import re
 import sys
@@ -42,10 +44,15 @@ DOCS = ROOT / "docs"
 RESULTS = DOCS / "results"
 P12 = RESULTS / "P12"
 POWER = ROOT.parent / "Power_Estimator"
-OUT = DOCS / "report" / "SAFARI_ecology_report.pdf"
-PR.FIG_R = DOCS / "report" / "figures_ecology"
+# a CUBICS package built from one explorer configuration (Power_Estimator scripts/cubics_package.py --config) keeps
+# its budgets, figures and report in its own folder; otherwise the project's
+PACKAGE = Path(os.environ["SAFARI_PACKAGE"]) if os.environ.get("SAFARI_PACKAGE") else None
+OUT = PACKAGE / "reports" / "SAFARI_ecology_report.pdf" if PACKAGE else DOCS / "report" / "SAFARI_ecology_report.pdf"
+PR.FIG_R = PACKAGE / "figures" / "Ecology" if PACKAGE else DOCS / "report" / "figures_ecology"
+BUD = PACKAGE / "budgets" if PACKAGE else POWER / "results" / "budgets"
 PR.TITLE = TITLE = "SAFARI 3U: what it measures and what that adds to fire danger rating"
-DATE = "20 November 2026"
+_d = datetime.date.today()
+DATE = os.environ.get("SAFARI_DATE") or f"{_d.day} {_d:%B %Y}"     # every report of the package: the day it is built
 P, bullets, table, figure = PR.P, PR.bullets, PR.table, PR.figure
 BUDGET_S = 43.0                      # Orbits report §4
 
@@ -96,14 +103,20 @@ SOURCES = [
 
 
 def board_sentence(B):
-    """Which board each budget takes, from the budget picks."""
+    """Which board each configuration takes, from the picks (Power_Estimator budgets.json): 'A, B and D take the
+    Xiphos Q7 with the pass buffered; C' takes the Xiphos Q8'."""
     if B is None:
         return ""
-    lbl = {b["id"]: b["label"] for b in B["budgets"]}
-    picks = B.get("picks", {})
-    names = {"xiphos_q7": "Q7", "xiphos_q8": "Q8"}
-    parts = [f"{lbl[i]}: {names.get(p.get('board'), p.get('board'))}" for i, p in picks.items() if i in lbl]
-    return " (" + "; ".join(parts) + ")" if parts else ""
+    names = {"xiphos_q7": "the Xiphos Q7", "xiphos_q8": "the Xiphos Q8", "xiphos_q9": "the Xiphos Q9",
+             "jetson_aicube": "the AICube"}
+    groups: dict = {}
+    for i, p in B.get("picks", {}).items():
+        n = names.get(p.get("board"), p.get("board")) + (" with the pass buffered" if p.get("readout") == "buffer" else "")
+        groups.setdefault(n, []).append(i)
+
+    def ids(g):
+        return g[0] if len(g) == 1 else ", ".join(g[:-1]) + " and " + g[-1]
+    return "; ".join(f"{ids(g)} take{'s' if len(g) == 1 else ''} {n}" for n, g in groups.items())
 
 
 # ---------------------------------------------------------------- data
@@ -148,7 +161,7 @@ def power_boards() -> pd.DataFrame | None:
 
 
 def budgets() -> dict | None:
-    f = POWER / "results" / "budgets" / "budgets.json"
+    f = BUD / "budgets.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
 
 
@@ -447,12 +460,13 @@ def build():
              "mapped from Landsat, so their own error is inside every RMSE."))
 
     # ---- what the budgets take from this report
+    n_cfg = len((B or {}).get("picks", {}))
     story.append(P(
-        "<b>What the budgets take from this report.</b> The camera is the same in every budget: the Mantis's "
-        "standard multispectral block with four SWIR filters, the configuration section 4 supports. The board follows "
-        "each budget's processing requirement (section 5) and its power: every budget takes the Q8"
-        + board_sentence(B) + ", since the Q7's 35.6 s a scene keeps the Mantis reading out for long enough that the "
-        "Lean budget's power does not close. Prices and the other lines are in the Budget report."))
+        "<b>What the configurations take from this report.</b> The camera is "
+        + ("the same in every configuration: " if n_cfg > 1 else "")
+        + "the Mantis's standard multispectral block with four SWIR filters, the configuration section 4 supports. "
+        "The board follows the processing requirement (section 5) and the power budget"
+        + (f": {board_sentence(B)}" if B else "") + ". Prices and the other lines are in the Budget report."))
 
     # ---- 7. trust and sources
     story.append(P("7. How far to trust these numbers", "h1"))
