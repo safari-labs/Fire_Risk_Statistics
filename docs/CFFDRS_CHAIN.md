@@ -22,14 +22,14 @@ CFFDRS has no single "value". It rates three processes (GLC-X-42 p. 32, Table 1)
 
 Every other input in the chain is weather, terrain or the calendar. An imager can only inform the inputs below. Each is a **slot** (plan, "Processes × slots"), with four possible sources: `cffdrs` (operational), `imagery_replace` (an estimator's value through the unchanged equations), `imagery_correct` (a bounded learned correction), `ablated` (a fixed default).
 
-| Slot | Enters the equations at | Process | Operational (cffdrs) source | Imagery estimate | Experiment | Status (2026-11-05) |
+| Slot | Enters the equations at | Process | Operational (cffdrs) source | Imagery estimate | Experiment | Status (2026-11-18) |
 |---|---|---|---|---|---|---|
-| **Fuel type** | Selects every row of the fuel table: a, b, c, BUI0, q, CBH, CFL, the SFC equation, the ignition category | All three | CWFIS FBP layer; SCANFI fuel tree | Ecology model family head (P6a) → fuel code | E-35 | Ready to launch |
-| **Percent conifer (PC)** | M-1/M-2 mixtures of RSI, SFC, ISF and CFC | Spread, intensity | Layer code (M-1/2 C25/C50/C75); SCANFI species | Ecology model PC head | E-36, E-57 | AT RISK / SUPPORTED vs twin only |
+| **Fuel type** | Selects every row of the fuel table: a, b, c, BUI0, q, CBH, CFL, the SFC equation, the ignition category | All three | CWFIS FBP layer; SCANFI fuel tree | Ecology model family head (P6a) → fuel code (A-45) | E-35 | REFUTED (P7e): no gain over the inventory, −0.004 [−0.017, +0.010] |
+| **Percent conifer (PC)** | M-1/M-2 mixtures of RSI, SFC, ISF and CFC | Spread, intensity | Layer code (M-1/2 C25/C50/C75); SCANFI species | Ecology model PC head | E-36, E-57 | REFUTED narrowly (P7e): +0.011 [−0.001, +0.025] on M-1/M-2; beats its twin in both forms |
 | **Percent dead fir (PDF)** | M-3/M-4 mixtures of RSI and CFC | Spread, intensity | ST-X-3 default 35 % | None (no label) | T3 | Blocked |
 | **Green-up (leaf state)** | D-1 vs D-2 (×0.2), M-2/M-4 deciduous share (×0.2); spring vs summer grass ignition category | Ignition, spread | CWFIS green-up product | S2 phenology date | E-40 | Not built |
 | **Curing (CC)** | O-1 curing factor CF; GFMC | Ignition, spread | CWFIS NDVI curing (from 2024); FBP default 80 % | S2 NDVI / moisture | E-38 | PARTIAL, small n |
-| **Crown base height (CBH)** | CSI, so RSO and crowning (CFB) | Intensity | ST-X-3 default by fuel type | Height head × ratio (ratio missing) | E-37 | AT RISK |
+| **Crown base height (CBH)** | CSI, so RSO and crowning (CFB) | Intensity | ST-X-3 default by fuel type | Height head × ratio (A-53, placeholder) | E-37 | REFUTED (P7e): CBH moves on most crown-fuel pixels, skill does not |
 | **Foliar moisture (FMC)** | CSI; C-6 crown spread | Intensity | FBP eqs. 1–8 (date and place only) | LFMC retrieval | E-15, E-29, E-64 | No working retrieval (P6f) |
 | **Canopy closure** | In-stand FFMC (Wotton & Beverly 2007) | Ignition | Fuel-type default closure | Ecology closure head | E-39 | Blocked on Q26 coefficients |
 | **Snow-off / start-up date** | Day 1 of the FFMC/DMC/DC recursion; overwintered DC | All codes | 3 days after ERA5 snow-off, or 3 days ≥ 12 °C (Appendix C-2) | S2 NDSI snow-off per pixel | E-18, E-60 | REFUTED as an R0 gain; SWIR1 worth ~4 days |

@@ -104,4 +104,5 @@ The best option is the percent-conifer-weighted search at k = 8 (0.4158).
 ## Qualitative view per experiment
 
 - **E-46** Band and index decision (band placement): [qual_E-46_band_placement.png](qual_E-46_band_placement.png)
+- **E-23** SWIR band placement (band placement): [qual_E-46_band_placement.png](qual_E-46_band_placement.png)
 <!-- qual:end -->

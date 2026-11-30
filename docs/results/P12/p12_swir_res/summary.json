@@ -1,0 +1,837 @@
+{
+ "run": "narval_results\\hs_e24_e25\\20261111-1848",
+ "size": "64x2",
+ "anchor": {
+  "sensor_mantis_vnir6": {
+   "max_abs_diff": 0.0,
+   "tasks": 15
+  },
+  "sensor_mantis_ms_plus_swir": {
+   "max_abs_diff": 0.0,
+   "tasks": 15
+  }
+ },
+ "bands": {
+  "sensor_mantis_vnir6": [
+   "490/65",
+   "560/35",
+   "665/30",
+   "705/15",
+   "740/15",
+   "865/20"
+  ],
+  "sensor_mantis_ms_plus_swir": [
+   "490/65",
+   "560/35",
+   "665/30",
+   "705/15",
+   "740/15",
+   "865/20",
+   "1240/20@std",
+   "1550/40@std",
+   "1610/40@std",
+   "1680/40@std"
+  ],
+  "e24_slots_1210": [
+   "490/65",
+   "560/35",
+   "665/30",
+   "705/15",
+   "740/15",
+   "865/20",
+   "1550/40@std",
+   "1610/40@std",
+   "1680/40@std",
+   "1210/20@std"
+  ],
+  "e25_vnir6_swir_all": [
+   "490/65",
+   "560/35",
+   "665/30",
+   "705/15",
+   "740/15",
+   "865/20",
+   "1005/5@std",
+   "1010/5@std",
+   "1015/5@std",
+   "1020/5@std",
+   "1025/5@std",
+   "1030/5@std",
+   "1035/5@std",
+   "1040/5@std",
+   "1045/5@std",
+   "1050/5@std",
+   "1055/5@std",
+   "1060/5@std",
+   "1065/5@std",
+   "1070/5@std",
+   "1075/5@std",
+   "1080/5@std",
+   "1085/5@std",
+   "1090/5@std",
+   "1095/5@std",
+   "1100/5@std",
+   "1105/5@std",
+   "1110/5@std",
+   "1115/5@std",
+   "1120/5@std",
+   "1125/5@std",
+   "1130/5@std",
+   "1135/5@std",
+   "1140/5@std",
+   "1145/5@std",
+   "1150/5@std",
+   "1155/5@std",
+   "1160/5@std",
+   "1165/5@std",
+   "1170/5@std",
+   "1175/5@std",
+   "1180/5@std",
+   "1185/5@std",
+   "1190/5@std",
+   "1195/5@std",
+   "1200/5@std",
+   "1205/5@std",
+   "1210/5@std",
+   "1215/5@std",
+   "1220/5@std",
+   "1225/5@std",
+   "1230/5@std",
+   "1235/5@std",
+   "1240/5@std",
+   "1245/5@std",
+   "1250/5@std",
+   "1255/5@std",
+   "1295/5@std",
+   "1300/5@std",
+   "1305/5@std",
+   "1310/5@std",
+   "1315/5@std",
+   "1320/5@std",
+   "1325/5@std",
+   "1495/5@std",
+   "1500/5@std",
+   "1505/5@std",
+   "1510/5@std",
+   "1515/5@std",
+   "1520/5@std",
+   "1525/5@std",
+   "1530/5@std",
+   "1535/5@std",
+   "1540/5@std",
+   "1545/5@std",
+   "1550/5@std",
+   "1555/5@std",
+   "1560/5@std",
+   "1565/5@std",
+   "1570/5@std",
+   "1575/5@std",
+   "1580/5@std",
+   "1585/5@std",
+   "1590/5@std",
+   "1595/5@std",
+   "1600/5@std",
+   "1605/5@std",
+   "1610/5@std",
+   "1615/5@std",
+   "1620/5@std",
+   "1625/5@std",
+   "1630/5@std",
+   "1635/5@std",
+   "1640/5@std",
+   "1645/5@std",
+   "1650/5@std",
+   "1655/5@std",
+   "1660/5@std",
+   "1665/5@std",
+   "1670/5@std",
+   "1675/5@std",
+   "1680/5@std",
+   "1685/5@std",
+   "1690/5@std",
+   "1695/5@std"
+  ]
+ },
+ "sets": [
+  {
+   "set": "sensor_mantis_vnir6",
+   "label": "Custom VNIR block, no SWIR",
+   "in_channels": 17,
+   "params": 5996,
+   "macs_per_px": 5824,
+   "n_swir": 0,
+   "skill": 0.26911758966659377,
+   "se": 0.022468171193818207,
+   "skill_noise_free": 0.2790900943631263,
+   "rmse_pc": 24.55102424621582,
+   "rmse_closure": 15.863784980773925,
+   "rmse_height": 3.833570702870687,
+   "family_ba": 0.4791678599417063,
+   "n_tasks": 15
+  },
+  {
+   "set": "sensor_mantis_ms_plus_swir",
+   "label": "+ 1240 1550 1610 1680 (configured slots)",
+   "in_channels": 25,
+   "params": 6524,
+   "macs_per_px": 6336,
+   "n_swir": 4,
+   "skill": 0.2852722322151255,
+   "se": 0.01698312284656564,
+   "skill_noise_free": 0.2888074516481881,
+   "rmse_pc": 24.681838607788087,
+   "rmse_closure": 15.091750017801921,
+   "rmse_height": 3.739671579996745,
+   "family_ba": 0.4916466392884394,
+   "n_tasks": 15
+  },
+  {
+   "set": "e24_slots_1210",
+   "label": "+ 1210 1550 1610 1680 (E-24)",
+   "in_channels": 25,
+   "params": 6524,
+   "macs_per_px": 6336,
+   "n_swir": 4,
+   "skill": 0.28666112039315494,
+   "se": 0.015271317682005044,
+   "skill_noise_free": 0.291062497700163,
+   "rmse_pc": 24.266181437174478,
+   "rmse_closure": 15.06380100250244,
+   "rmse_height": 3.8046853065490724,
+   "family_ba": 0.49327776526259953,
+   "n_tasks": 15
+  },
+  {
+   "set": "e25_vnir6_swir_all",
+   "label": "+ 99 rule-7-clean SWIR channels at 5 nm, 1005-1695 (E-25)",
+   "in_channels": 120,
+   "params": 12794,
+   "macs_per_px": 12416,
+   "n_swir": 99,
+   "skill": 0.29303338683097474,
+   "se": 0.025598409148821045,
+   "skill_noise_free": 0.29143589325394775,
+   "rmse_pc": 23.570352935791014,
+   "rmse_closure": 15.065041542053223,
+   "rmse_height": 3.8186213175455728,
+   "family_ba": 0.5013132379929611,
+   "n_tasks": 15
+  }
+ ],
+ "contrasts": [
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "combined",
+   "d": 0.0013888881780294978,
+   "se": 0.0026098924695981537,
+   "ci": [
+    -0.0037265010623828837,
+    0.006504277418441879
+   ],
+   "n_pairs": 15,
+   "folds_won": 2
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "pc",
+   "d": 0.01638855235878583,
+   "se": 0.013167343440292145,
+   "ci": [
+    -0.009419440784186772,
+    0.042196545501758435
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "closure",
+   "d": 0.0012719065367055545,
+   "se": 0.0017533960554300871,
+   "ci": [
+    -0.0021647497319374166,
+    0.004708562805348525
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "height",
+   "d": -0.01402661063425535,
+   "se": 0.0055262173000834355,
+   "ci": [
+    -0.02485799654241888,
+    -0.003195224726091817
+   ],
+   "n_pairs": 15,
+   "folds_won": 0
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "family",
+   "d": 0.0019217044508819448,
+   "se": 0.001728852015661312,
+   "ci": [
+    -0.0014668454998142265,
+    0.005310254401578117
+   ],
+   "n_pairs": 15,
+   "folds_won": 2
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "combined",
+   "d": 0.0022550460519749032,
+   "se": 0.0045826488808975215,
+   "ci": [
+    -0.006726945754584239,
+    0.011237037858534046
+   ],
+   "n_pairs": 15,
+   "folds_won": 2
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "pc",
+   "d": 0.019947791127704284,
+   "se": 0.019434599877861093,
+   "ci": [
+    -0.01814402463290346,
+    0.05803960688831203
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "closure",
+   "d": -0.0036356724317228696,
+   "se": 0.0009670075256051645,
+   "ci": [
+    -0.005531007181908992,
+    -0.0017403376815367472
+   ],
+   "n_pairs": 15,
+   "folds_won": 0
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "height",
+   "d": -0.014407915031574762,
+   "se": 0.007451250492181484,
+   "ci": [
+    -0.02901236599625047,
+    0.00019653593310094662
+   ],
+   "n_pairs": 15,
+   "folds_won": 0
+  },
+  {
+   "contrast": "E-24: 1210 - 1240",
+   "a": "e24_slots_1210",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "family",
+   "d": 0.007115980543492991,
+   "se": 0.004660554225815067,
+   "ci": [
+    -0.0020187057391045406,
+    0.016250666826090523
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "combined",
+   "d": 0.0077611546158492155,
+   "se": 0.009305233206086044,
+   "ci": [
+    -0.010477102468079431,
+    0.02599941169977786
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "pc",
+   "d": 0.03826603623155467,
+   "se": 0.015334860502099845,
+   "ci": [
+    0.008209709647438973,
+    0.06832236281567036
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "closure",
+   "d": 0.0001453531427334657,
+   "se": 0.006374815874941208,
+   "ci": [
+    -0.0123492859721513,
+    0.012639992257618233
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "height",
+   "d": -0.018995976118415067,
+   "se": 0.023132355061016643,
+   "ci": [
+    -0.06433539203800769,
+    0.02634343980117755
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": true,
+   "path": "family",
+   "d": 0.011629205207523759,
+   "se": 0.007190485075016487,
+   "ci": [
+    -0.002464145539508555,
+    0.025722555954556074
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "combined",
+   "d": 0.002628441605759622,
+   "se": 0.012284117977480791,
+   "ci": [
+    -0.02144842963010273,
+    0.026705312841621972
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "pc",
+   "d": 0.0383396518911548,
+   "se": 0.015001986477777061,
+   "ci": [
+    0.008935758394711758,
+    0.06774354538759783
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "closure",
+   "d": -0.00995033004852124,
+   "se": 0.01348083568303957,
+   "ci": [
+    -0.036372767987278794,
+    0.016472107890236315
+   ],
+   "n_pairs": 15,
+   "folds_won": 2
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "height",
+   "d": -0.028710418398667302,
+   "se": 0.03284624111012869,
+   "ci": [
+    -0.09308905097451953,
+    0.03566821417718493
+   ],
+   "n_pairs": 15,
+   "folds_won": 2
+  },
+  {
+   "contrast": "E-25: 99 channels - 4 bands",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_ms_plus_swir",
+   "noisy": false,
+   "path": "family",
+   "d": 0.010834862979072228,
+   "se": 0.004907887735484482,
+   "ci": [
+    0.0012154030175226434,
+    0.020454322940621814
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "combined",
+   "d": 0.016154642548531672,
+   "se": 0.006391926399356071,
+   "ci": [
+    0.003626466805793774,
+    0.02868281829126957
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "pc",
+   "d": -0.0050764115907644255,
+   "se": 0.007672831350514076,
+   "ci": [
+    -0.020115161037772014,
+    0.009962337856243161
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "closure",
+   "d": 0.03430189705627811,
+   "se": 0.015839651149094504,
+   "ci": [
+    0.003256180804052884,
+    0.06534761330850333
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "height",
+   "d": 0.020363097903316068,
+   "se": 0.011323902056353906,
+   "ci": [
+    -0.0018317501271375887,
+    0.04255794593376973
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "family",
+   "d": 0.015029986825296944,
+   "se": 0.006898948795099863,
+   "ci": [
+    0.0015080471869012135,
+    0.028551926463692673
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "combined",
+   "d": 0.009717357285061822,
+   "se": 0.0037190719821597524,
+   "ci": [
+    0.002427976200028708,
+    0.017006738370094938
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "pc",
+   "d": -0.006102609670178327,
+   "se": 0.010327053650873632,
+   "ci": [
+    -0.026343634825890645,
+    0.01413841548553399
+   ],
+   "n_pairs": 15,
+   "folds_won": 2
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "closure",
+   "d": 0.025795720989715824,
+   "se": 0.012716480813381264,
+   "ci": [
+    0.0008714185954885462,
+    0.0507200233839431
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "height",
+   "d": 0.01058677305334427,
+   "se": 0.008192986363591895,
+   "ci": [
+    -0.005471480219295843,
+    0.026645026325984384
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "4 SWIR bands - none",
+   "a": "sensor_mantis_ms_plus_swir",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "family",
+   "d": 0.008589544767365525,
+   "se": 0.006373478813408992,
+   "ci": [
+    -0.0039024737069161004,
+    0.02108156324164715
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "combined",
+   "d": 0.02391579716438089,
+   "se": 0.0032043218530559054,
+   "ci": [
+    0.017635326332391316,
+    0.030196267996370464
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "pc",
+   "d": 0.03318962464079024,
+   "se": 0.01553975963423499,
+   "ci": [
+    0.0027316957576896637,
+    0.06364755352389082
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "closure",
+   "d": 0.034447250199011584,
+   "se": 0.010180537670453531,
+   "ci": [
+    0.014493396364922664,
+    0.0544011040331005
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "height",
+   "d": 0.0013671217849010005,
+   "se": 0.012185348246139085,
+   "ci": [
+    -0.022516160777531605,
+    0.025250404347333607
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": true,
+   "path": "family",
+   "d": 0.026659192032820703,
+   "se": 0.005599712068767069,
+   "ci": [
+    0.015683756378037247,
+    0.03763462768760416
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "combined",
+   "d": 0.012345798890821444,
+   "se": 0.00892116353089597,
+   "ci": [
+    -0.005139681629734659,
+    0.029831279411377545
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "pc",
+   "d": 0.03223704222097647,
+   "se": 0.01560998147517789,
+   "ci": [
+    0.0016414785296278017,
+    0.06283260591232513
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "closure",
+   "d": 0.015845390941194585,
+   "se": 0.0010449072577013382,
+   "ci": [
+    0.013797372716099963,
+    0.017893409166289207
+   ],
+   "n_pairs": 15,
+   "folds_won": 5
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "height",
+   "d": -0.01812364534532303,
+   "se": 0.02564618265455698,
+   "ci": [
+    -0.06839016334825472,
+    0.03214287265760865
+   ],
+   "n_pairs": 15,
+   "folds_won": 3
+  },
+  {
+   "contrast": "99 SWIR channels - none",
+   "a": "e25_vnir6_swir_all",
+   "b": "sensor_mantis_vnir6",
+   "noisy": false,
+   "path": "family",
+   "d": 0.019424407746437753,
+   "se": 0.007212419711109377,
+   "ci": [
+    0.005288065112663373,
+    0.03356075038021213
+   ],
+   "n_pairs": 15,
+   "folds_won": 4
+  }
+ ],
+ "predictions": [
+  {
+   "experiment": "E-24",
+   "prediction": "1210 - 1240 within +-0.005 (WRONG IF the 95 % CI lies wholly outside)",
+   "result": "+0.0014 [-0.0037, +0.0065]; CI straddles the band edge",
+   "verdict": "SUPPORTED"
+  },
+  {
+   "experiment": "E-25",
+   "prediction": "99 channels within one paired SE of 4 bands (WRONG IF they beat the 4 bands with a CI excluding 0)",
+   "result": "+0.0078 [-0.0105, +0.0260], SE 0.0093; within one SE",
+   "verdict": "SUPPORTED"
+  }
+ ]
+}

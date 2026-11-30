@@ -709,6 +709,8 @@ Both are questions for CWFIS (cwfisitnotify-scifvtinotification@nrcan-rncan.gc.c
    - `r2_lr10`: the residual trains at 10× the learning rate.
    R1 and R2 rerun in the same sweep for pairing.
 
+**Note (2026-11-22), part 2, for FMC only:** yes. The CFS sent 2019–2023 daily FMC grids (`Fire_Risk_Model/data/FMC/forJames`, arrived 2026-11-16) that GeoServer does not serve. They are issued FBP FMC, not measurement; see A-58. Other FBP outputs (ROS, HFI, fuel type) before 2024 are still not in hand. Part 1 stays open. (The answer block above appears to address a different question's arms, not Q30's two parts; check where it belongs.)
+
 ---
 
 ### Q31 — P7d: standard and foundation models as fire danger rating

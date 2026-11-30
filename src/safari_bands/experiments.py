@@ -805,8 +805,9 @@ EXPERIMENTS: tuple[Experiment, ...] = (
                    "on noise alone.",
         state="PARTIAL",
         runner="Fire_Risk_Model/scripts/python/eval_cffdrs_reference.py",
-        blocker="the refreshed-estimate half needs E-35's eco_fire sidecars "
-                "(ecology-model fuel on the fire patches), still on the cluster",
+        blocker="the refreshed-estimate half can be read from slots_e35 (2026-11-18: "
+                "r3_fuel_replace against R2 per fire patch, against the inventory step's "
+                "age); not yet scored",
         gap="G2 fuel-type layer is a fixed vintage",
         note="P2 (docs/results/P2/p2_r0): inventory half done under R0. "
              "Within-patch HFI AUC moves -0.005 per decade of SCANFI age "
@@ -906,7 +907,7 @@ EXPERIMENTS: tuple[Experiment, ...] = (
         dependent="retrieval error, and O2 absorption margin",
         conclusion="Water sensitivity traded against O2 margin. The "
                    "validator flagged the conflict; nobody has measured it.",
-        state="RUNNABLE",
+        state="CONCLUDED",
         resources="sweep_hs_arch.sh: 15 tasks (5 folds x 3 seeds) of 8 fits (4 sets x "
                   "noise on/off, 64x2 only), 3 per 1:30:00 job on one A100 (hs_arch's "
                   "42 fits took 20 min)",
@@ -921,7 +922,11 @@ EXPERIMENTS: tuple[Experiment, ...] = (
              "Prediction: the paired combined-skill difference lies within +-0.005. "
              "WRONG IF its 95 % CI lies wholly outside +-0.005. Evidence so far "
              "(P12/p12_sensors): DFA L4 (1213/83) with L6 L9 L11 is within 0.002 of "
-             "the configured slots, but every band differs there.",
+             "the configured slots, but every band differs there."
+             + " 2026-11-12 (docs/results/P12/p12_swir_res, hs_e24_e25 15/15, anchor "
+               "exact): SUPPORTED. 1210 - 1240 +0.0014 [-0.0037, +0.0065] (the CI passes "
+               "+0.005, so equivalence is not proven). Per head, 1240 wins height in every "
+               "fold (-0.014 [-0.025, -0.003]); 1210 leans to % conifer (+0.016, ns).",
     ),
     Experiment(
         "E-25", "Spectral resolution: HS vs MS", "Hyperspectral",
@@ -934,7 +939,7 @@ EXPERIMENTS: tuple[Experiment, ...] = (
         conclusion="What spectral RESOLUTION buys, which decides the Mantis "
                    "HS mode. Cannot be faked: ten Sentinel-2 bands cannot be "
                    "interpolated into ninety-six, and rule 2 forbids trying.",
-        state="RUNNABLE",
+        state="CONCLUDED",
         resources="sweep_hs_arch.sh: 15 tasks (5 folds x 3 seeds) of 8 fits (4 sets x "
                   "noise on/off, 64x2 only), 3 per 1:30:00 job on one A100 (hs_arch's "
                   "42 fits took 20 min)",
@@ -949,7 +954,12 @@ EXPERIMENTS: tuple[Experiment, ...] = (
              "rule-7-clean 5 nm channel from 1005 to 1695 nm, 99 SWIR channels) "
              "against sensor_mantis_ms_plus_swir (4 SWIR bands), at 64x2 on aviris_v4. "
              "Prediction: within one paired SE. WRONG IF the 99 channels beat the 4 "
-             "bands with a CI excluding 0.",
+             "bands with a CI excluding 0."
+             + " 2026-11-12 (docs/results/P12/p12_swir_res, hs_e24_e25 15/15): SUPPORTED. "
+               "99 channels - 4 bands +0.0078 [-0.0105, +0.0260], SE 0.0093, within one "
+               "SE; noise-free +0.003. The gain is % conifer (+0.038 [+0.008, +0.068]); "
+               "closure and height nothing. 64x2 only: a ladder could still favour the "
+               "120-input model.",
     ),
     Experiment(
         "E-26", "Within-fire burn pattern", "Controls",
@@ -1225,7 +1235,7 @@ EXPERIMENTS: tuple[Experiment, ...] = (
                     "imagery_replace (ecology model) vs imagery_correct",
         dependent="paired delta in within-patch AUC per process",
         conclusion="Whether the imager should refresh FBP fuel type.",
-        state="RUNNABLE",
+        state="CONCLUDED",
         runner="Fire_Risk_FW RUN_ID=20261102-1959 SUBMIT=1 bash "
                "scripts/shell/sweep_eco_fire.sh (FW 15a705b; done 2026-11-10); then "
                "SUBMIT=1 EXP_NAME=slots_e35 RUN_ID=20261110-1901 SKIP_DONE=1 "
@@ -1246,7 +1256,21 @@ EXPERIMENTS: tuple[Experiment, ...] = (
              "the 2:30 limit: the sidecars were auto-chunked across tiles, so a "
              "replace fit took 21 min instead of 3 (FW fix: one chunk per tile, "
              "re-chunked while staging). Resubmit with RUN_ID=20261110-1901 "
-             "SKIP_DONE=1.",
+             "SKIP_DONE=1."
+             + " 2026-11-12: eco_fire_v1/agreement.json read. The eco_v3 model's fuel "
+               "family agrees with SCANFI's on 42 % of train, 45 % of val and 43 % of 2024 "
+               "pixels (fuel changed on 55-58 %); RMSE % conifer 21-26, closure 23-29, "
+               "height 7-8 m. The replace arms swap fuel on most pixels, so a null would "
+               "not be for want of change. The slots_e35 resubmit is still owed."
+             + " 2026-11-18 (docs/results/P7/p7e_fuel_slot, slots_e35 15/15 per "
+               "configuration): REFUTED. Fuel type from imagery minus R2: within -0.004 "
+               "[-0.017, +0.010] (3/5 folds), between -0.003; fuel type and % conifer "
+               "together -0.010 [-0.023, +0.003]. The registered falsifier did not fire: "
+               "the shuffled twins lose 0.047 and 0.172, so the imagery fuel is aligned "
+               "spatial information, but it is no better than the inventory. eco_v3 changed "
+               "the family on 53 % of the saved tiles' pixels, mostly to O (open ground, "
+               "fuelled as O-1): 26 % of C, 67 % of D (the fire pack's tree codes open "
+               "ground as D) and 36 % of M; another 62 % of M became C.",
     ),
     Experiment(
         "E-36", "Percent-conifer slot", "CFFDRS mirror",
@@ -1255,9 +1279,8 @@ EXPERIMENTS: tuple[Experiment, ...] = (
         independent="percent-conifer source for M-1/M-2: inventory vs imagery",
         dependent="paired delta on M-1/M-2 pixels",
         conclusion="Brief target T4 as a CFFDRS input rather than a map.",
-        state="PARTIAL",
-        blocker="the registered replace form (imagery-estimated percent conifer) runs in "
-                "slots_e35 (r3_pc_replace), after E-35's eco_fire step",
+        state="CONCLUDED",
+        blocker="",
         gap="G2 fuel-type layer is a fixed vintage",
         runner="Fire_Risk_FW/scripts/shell/sweep_slots.sh "
                "CONFIGS=r3_pc,r3_pc_shuffled",
@@ -1270,7 +1293,13 @@ EXPERIMENTS: tuple[Experiment, ...] = (
              "[-0.004, +0.001] within, equal to its twin; the head learned a "
              "near-uniform -24-point shift. M-1/M-2-restricted scoring added to "
              "run_slots after this sweep. Q29.2: the offset arm (imagery-free "
-             "constant + imagery deviation) is E-57, alongside these arms.",
+             "constant + imagery deviation) is E-57, alongside these arms."
+             " 2026-11-18 (docs/results/P7/p7e_fuel_slot, slots_e35): REFUTED, narrowly. "
+             "Replace form (r3_pc_replace) on M-1/M-2 pixels minus R2 +0.011 [-0.001, "
+             "+0.025] (4/5 folds); minus its twin +0.017 [+0.009, +0.024]; all pixels "
+             "+0.003 [-0.002, +0.009]. Imagery % conifer carries information its twin does "
+             "not, as E-57 found for the correct form, but its gain over the inventory does "
+             "not clear 0. It raised % conifer on M-1/M-2 pixels by a median 13.7 points.",
     ),
     Experiment(
         "E-37", "Crown-base-height slot", "CFFDRS mirror",
@@ -1281,7 +1310,7 @@ EXPERIMENTS: tuple[Experiment, ...] = (
         dependent="paired delta in the intensity branch",
         conclusion="Whether stand height from orbit belongs in FBP's crown "
                    "fire initiation.",
-        state="RUNNABLE",
+        state="CONCLUDED",
         blocker="",
         runner="Fire_Risk_FW SUBMIT=1 EXP_NAME=slots_e35 RUN_ID=20261110-1901 SKIP_DONE=1 "
                "ECO_DATA=$HOME/scratch/eco_fire_v1 CONFIGS=...,r3_cbh_replace,"
@@ -1297,7 +1326,14 @@ EXPERIMENTS: tuple[Experiment, ...] = (
              "not fire. Height-derived form waits for P6. 2026-11-10: the replace "
              "form is built (A-53, PLACEHOLDER ratio: CBH = ST-X-3 default x "
              "eco height / the fuel's median SCANFI height, bounded 0.25-4) and "
-             "rides with E-35's slots_e35 resubmission on the same sidecars.",
+             "rides with E-35's slots_e35 resubmission on the same sidecars."
+             " 2026-11-18 (docs/results/P7/p7e_fuel_slot, slots_e35): REFUTED. Replace "
+             "form minus R2: within -0.002 [-0.009, +0.006] (3/5 folds), between +0.003; "
+             "minus its twin +0.000. CBH did move: median ratio to the ST-X-3 default 0.66, "
+             "lowered on 72 % of C and M pixels, 18 % at the 0.25 bound. The falsifier (CFB "
+             "never engages) does not hold: CFB > 0 on 47 % of burnable pixels at the "
+             "default CBH (P7), and a lower CBH only lowers the crowning threshold. A-53's "
+             "height-derived CBH moves crowning but not skill at this outcome.",
     ),
     Experiment(
         "E-38", "Curing slot", "CFFDRS mirror",
@@ -1401,7 +1437,7 @@ EXPERIMENTS: tuple[Experiment, ...] = (
         independent="date features only (day-of-year sin/cos, latitude)",
         dependent="between-patch AUC",
         conclusion="Guards the fire-date design (A-24).",
-        state="RUNNABLE",
+        state="CONCLUDED",
         resources="sweep_slots.sh: --time=2:30:00 --gpus=a100:1 --cpus-per-task=12 "
                   "--mem=32G; 15 fits in one task of 18 (a date-only R1 trains in "
                   "minutes)",
@@ -1419,7 +1455,12 @@ EXPERIMENTS: tuple[Experiment, ...] = (
                "fits). Prediction: its between-patch AUC (fold bootstrap) has a 95 % CI "
                "reaching below 0.60. WRONG IF the CI lies wholly above 0.60: then the "
                "pseudo-date rule is a shortcut a learner can read. 0.60 is about a fifth "
-               "of the way from chance to R2's 0.88.",
+               "of the way from chance to R2's 0.88."
+             + " 2026-11-12 (docs/results/P7/p7j_date_only, slots_e43 15/15): SUPPORTED. "
+               "r1_date between 0.537, fold bootstrap [0.512, 0.563], group bootstrap "
+               "[0.486, 0.586]: wholly below 0.60. Within-year between 0.552; R2 - r1_date "
+               "+0.343 [+0.271, +0.411] 5/5 folds. A small real signal (the fold CI "
+               "excludes 0.5), at most a tenth of R2's margin over chance.",
     ),
     Experiment(
         "E-44", "Ignition R0", "CFFDRS mirror",
@@ -1494,7 +1535,12 @@ EXPERIMENTS: tuple[Experiment, ...] = (
                "predict_eco_fire.py writes the ignition pack's sidecar "
                "(TARGET=ignition), and run_ignition.py takes --eco-dir; the shuffled "
                "twins permute the sidecars. Same prediction as registered: the replace "
-               "arms beat their twins (paired CI above 0).",
+               "arms beat their twins (paired CI above 0)."
+             + " 2026-11-12: step (1) done, eco_ign_v1 (FW 08dc7b0, Model 284a7f2): the "
+               "eco_v3 model, fitted on 904 ecology tiles, wrote the ignition pack's "
+               "sidecar. Its fuel family agrees with SCANFI on 53 % of ignition-chip pixels "
+               "(fuel changed on 47 %); RMSE % conifer 22.8, closure 21.3, height 8.9 m. "
+               "Step (2), the ignition_e45 sweep, is next.",
     ),
     Experiment(
         "E-46", "Band and index decision", "CFFDRS mirror",
@@ -1510,9 +1556,9 @@ EXPERIMENTS: tuple[Experiment, ...] = (
                "then on Nibi docs/results/P12/p12_bands/rescore_commands.md (8 sweep_eco_arch "
                "runs and one sweep_hs references run), then make_band_options.py "
                "--eco-rescore --hs-rescore",
-        blocker="E-35 for the fuel-type slot's value; E-68 for SWIR2's increment on "
-                "the general track only (not the Mantis track). James chose "
-                "2026-11-10 (A-55): both tracks, Mantis first",
+        blocker="none for the evidence: E-35 is in (the fuel-type slot adds nothing over "
+                "the inventory, P7e) and E-68 is in. James chose 2026-11-10 (A-55): both "
+                "tracks, Mantis first; the option table is his to choose from (A-49)",
         note="2026-11-05 (A-49, docs/results/P12/p12_weights): under six head-weighting "
              "schemes the equal-weight search's best set is tied (paired, one SE) "
              "with the overall best under five; only maximin separates them, by "

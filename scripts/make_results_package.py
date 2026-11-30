@@ -1411,11 +1411,18 @@ class _Sweep:
     Between-patch AUC is computed per fold -- scores from different folds'
     models are not on one scale -- and averaged over the five folds."""
 
-    def __init__(self, run: Path, freeze: Path = FREEZE, n_boot=2000, seed=0):
+    def __init__(self, run: Path, freeze: Path = FREEZE, n_boot=2000, seed=0,
+                 extra: tuple[Path, ...] = ()):
+        """``extra``: other runs on the same pack and folds whose configurations
+        join this one (the first run's copy wins on a name clash)."""
         self.run = run
         self.fits: dict[str, list[dict]] = {}
         self.patch: dict[str, dict[str, dict]] = {}
-        for cdir in sorted(p for p in run.iterdir() if p.is_dir() and p.name != "tasks"):
+        cdirs = [p for r in (run, *extra) for p in sorted(r.iterdir())
+                 if p.is_dir() and p.name != "tasks"]
+        for cdir in cdirs:
+            if cdir.name in self.fits:
+                continue
             fits, P = [], {}
             for f in sorted(cdir.glob("f*s*/result.json")):
                 r = json.loads(f.read_text(encoding="utf-8"))
@@ -5138,65 +5145,306 @@ def p6x(run: Path, out: Path, lidar: Path, scanfi: Path):
         indent=1))
 
 
-# E-35: the imagery fuel slot. Read on all pixels: replacing fuel moves pixels between families.
-E35_ARMS = (("r3_fuel_replace", "Fuel from imagery"),
-            ("r3_pc_replace", "Percent conifer from imagery"),
-            ("r3_fuel_pc_replace", "Fuel and percent conifer from imagery"))
+# E-35, E-36, E-37: the replace forms of the fuel-side slots (slots_e35). The
+# ecology estimator's output (eco_v3, run on the fire packs: eco_fire_v1) replaces
+# the inventory's fuel type, percent conifer or CBH. Each arm is read against R2
+# on the pre-fire SCANFI inventory and against its shuffled twin (the sidecars
+# permuted across tiles). Every number is Reconstructed (ours) (A-36).
+#: (register entry, arm, label, fuel family the outcome is scored on; None = all pixels).
+#: Fuel-type arms are read on all pixels only: replacing fuel moves pixels
+#: between families, so a family's pixels are not the same set in both arms.
+E35_ARMS = (("E-35", "r3_fuel_replace", "Fuel type from imagery", None),
+            ("E-35", "r3_fuel_pc_replace", "Fuel type + % conifer from imagery", None),
+            ("E-36", "r3_pc_replace", "% conifer from imagery, M-1/M-2 pixels", "M"),
+            ("E-36", "r3_pc_replace", "% conifer from imagery, all pixels", None),
+            ("E-37", "r3_cbh_replace", "CBH from imagery height", None))
+E35_CONFIGS = ("r2", "r3_fuel_replace", "r3_fuel_replace_shuffled", "r3_fuel_pc_replace",
+               "r3_fuel_pc_replace_shuffled", "r3_pc_replace", "r3_pc_replace_shuffled",
+               "r3_cbh_replace", "r3_cbh_replace_shuffled")
+#: FBP code -> family, as Fire_Risk_FW's CODES_2019 (ignition_torch.py) and
+#: eco_fire.family_of_code define them.
+FBP_FAMILIES = ("C", "D", "M", "O", "S", "NF", "WA")
+_FAM_CODES = {0: (1, 2, 3, 4, 5, 7), 1: (11, 12, 13), 2: (425, 525, 625, 635, 650, 665),
+              3: (31,), 4: (21,), 5: (101, 106), 6: (102,)}
+_FAM_LUT = np.full(1024, -1, dtype=np.int8)
+for _f, _codes in _FAM_CODES.items():
+    _FAM_LUT[list(_codes)] = _f
+#: A-53's bounds on the CBH ratio (eco height over the fuel's median SCANFI height).
+CBH_BOUNDS = (0.25, 4.0)
+
+
+def fbp_family(codes) -> np.ndarray:
+    """Family index into FBP_FAMILIES per FBP code, -1 for a code outside the table."""
+    return _FAM_LUT[np.clip(np.asarray(codes, dtype=np.int64), 0, 1023)]
+
+
+def _p7e_pair(W, a, b, fam=None) -> dict:
+    """Paired change a - b: within (all pixels or one family) and, on all pixels,
+    between. Folds won are counted from per-fold means of the patch differences."""
+    if fam is None:
+        p = W.paired(a, b)
+        return {k: p[k] for k in ("d_within", "d_within_ci", "d_between", "d_between_ci",
+                                  "folds_won_within", "folds_won_between", "n_fire")}
+    q = W.paired_on(a, b, fam)
+    d = W.within_fuel(a, fam) - W.within_fuel(b, fam)
+    _, fold, _ = W._score("r2")
+    per = [d[(fold == f) & np.isfinite(d)] for f in range(5)]
+    won = sum(int(v.size > 0 and v.mean() > 0) for v in per)
+    return {"d_within": q["d"], "d_within_ci": q["ci"], "d_between": None,
+            "d_between_ci": None, "folds_won_within": won, "folds_won_between": None,
+            "n_fire": q["n_fire"]}
 
 
 def p7e_rows(W, arms=E35_ARMS, base="r2") -> list[dict]:
-    """Each arm against the inventory, and against its shuffled twin: the
-    registered falsifier is the twin gaining as much."""
+    """Each arm against R2, its twin against R2, and the arm against its twin."""
     rows = []
-    for arm, lab in arms:
-        if arm not in W.patch:
-            continue
+    for eid, arm, lab, fam in arms:
         twin = f"{arm}_shuffled"
-        rows.append({"arm": arm, "label": lab, "vs_base": W.paired(arm, base),
-                     "twin_vs_base": W.paired(twin, base) if twin in W.patch else None,
-                     "vs_twin": W.paired(arm, twin) if twin in W.patch else None})
+        vb, tb, vt = (_p7e_pair(W, arm, base, fam), _p7e_pair(W, twin, base, fam),
+                      _p7e_pair(W, arm, twin, fam))
+        rows.append({"eid": eid, "arm": arm, "label": lab, "pixels": fam or "all",
+                     "vs_base": vb, "twin_vs_base": tb, "vs_twin": vt,
+                     "gain_ci_above_0": bool(vb["d_within_ci"][0] > 0),
+                     "beats_twin_ci_above_0": bool(vt["d_within_ci"][0] > 0)})
     return rows
+
+
+def p7e_by_family(W) -> list[dict]:
+    """Within-patch change against R2 per fuel family, for the arms that leave
+    the fuel type alone (reported, not predicted)."""
+    rows = []
+    for arm in ("r3_pc_replace", "r3_pc_replace_shuffled", "r3_cbh_replace",
+                "r3_cbh_replace_shuffled"):
+        for fam in "CDM":
+            q = W.paired_on(arm, "r2", fam)
+            rows.append({"arm": arm, "family": fam, "d_within": q["d"],
+                         "ci_lo": q["ci"][0], "ci_hi": q["ci"][1], "n_fire": q["n_fire"]})
+    return rows
+
+
+def p7e_movement(run: Path) -> dict:
+    """How far each slot moved on the saved tiles: seed 0, one fold's six held-out
+    tiles each, valid pixels only. The tiles are the same in every arm (checked).
+    Real arms only: run_slots.sample_maps saves the slot and fuel maps from the
+    UNPERMUTED batch, so a twin's saved maps are not the inputs it scored with
+    (its pred map is)."""
+    trans = np.zeros((len(FBP_FAMILIES), len(FBP_FAMILIES)), dtype=np.int64)
+    pc_d, ratio, ratio_fam = [], [], []
+    for f in range(5):
+        Z = {c: np.load(run / c / f"f{f}s0" / "samples.npz")
+             for c in ("r2", "r3_fuel_replace", "r3_pc_replace", "r3_cbh_replace")}
+        stems = Z["r2"]["stems"]
+        for c, z in Z.items():
+            assert (z["stems"] == stems).all(), (c, f)
+        ok = Z["r2"]["label"][:, 0] >= 0
+        inv = fbp_family(Z["r3_fuel_replace"]["fuel_inventory"][:, 0])
+        used = fbp_family(Z["r3_fuel_replace"]["fuel_used"][:, 0])
+        k = ok & (inv >= 0) & (used >= 0)
+        np.add.at(trans, (inv[k], used[k]), 1)
+        m = ok & (inv == FBP_FAMILIES.index("M"))
+        pc_d.append(Z["r3_pc_replace"]["slot_pc"][:, 0][m] - Z["r2"]["slot_pc"][:, 0][m])
+        crown = ok & np.isin(inv, (FBP_FAMILIES.index("C"), FBP_FAMILIES.index("M")))
+        c0 = Z["r2"]["slot_cbh"][:, 0][crown]
+        c1 = Z["r3_cbh_replace"]["slot_cbh"][:, 0][crown]
+        g = (c0 > 0) & np.isfinite(c1)
+        ratio.append(c1[g] / c0[g])
+        ratio_fam.append(inv[crown][g])
+    pc_d, ratio, ratio_fam = (np.concatenate(pc_d), np.concatenate(ratio),
+                              np.concatenate(ratio_fam))
+    lo, hi = CBH_BOUNDS
+    cbh = {}
+    for name, sel in (("C and M", np.ones(ratio.size, bool)),
+                      ("C", ratio_fam == FBP_FAMILIES.index("C")),
+                      ("M", ratio_fam == FBP_FAMILIES.index("M"))):
+        r = ratio[sel]
+        cbh[name] = {"n_px": int(r.size), "median_ratio": float(np.median(r)),
+                     "q25": float(np.percentile(r, 25)), "q75": float(np.percentile(r, 75)),
+                     "share_at_lower_bound": float(np.mean(r <= lo * 1.02)),
+                     "share_at_upper_bound": float(np.mean(r >= hi * 0.98)),
+                     "share_lowered": float(np.mean(r < 0.98)),
+                     "share_raised": float(np.mean(r > 1.02))}
+    return {"tiles": 30, "fuel_transitions": trans.tolist(),
+            "fuel_changed": float(1 - np.trace(trans) / trans.sum()),
+            "pc_M": {"n_px": int(pc_d.size), "median": float(np.median(pc_d)),
+                     "q25": float(np.percentile(pc_d, 25)),
+                     "q75": float(np.percentile(pc_d, 75)), "mean": float(pc_d.mean())},
+            "cbh": cbh, "_pc_d": pc_d, "_ratio": ratio, "_ratio_fam": ratio_fam}
 
 
 def p7e_figure(rows, out):
     plt = _plt()
-    fig, ax = plt.subplots(figsize=(8.6, 0.8 + 0.62 * len(rows) * 2), facecolor=FIG_BG)
-    _axes(ax, "E-35: within-patch AUC against the inventory (R2), Reconstructed (ours)",
-          "difference in AUC", "")
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 6.2), facecolor=FIG_BG,
+                             gridspec_kw={"wspace": 0.06, "width_ratios": [1.25, 1]})
     pts = []
     for r in rows:
-        pts.append((r["label"], r["vs_base"], BLUE))
-        if r["twin_vs_base"]:
-            pts.append(("  its shuffled twin", r["twin_vs_base"], ORANGE))
+        pts.append((f"{r['eid']}  {r['label']}", None, None))
+        pts += [("    arm minus R2", r["vs_base"], BLUE),
+                ("    shuffled twin minus R2", r["twin_vs_base"], ORANGE),
+                ("    arm minus its twin", r["vs_twin"], GREEN)]
     ys = np.arange(len(pts))[::-1]
-    for y, (_, p, col) in zip(ys, pts, strict=True):
-        ax.plot(p["d_within_ci"], [y, y], color=col, lw=2, solid_capstyle="round")
-        ax.plot(p["d_within"], y, "o", color=col, ms=7)
-    ax.axvline(0, color=INK, lw=1)
-    ax.set_yticks(ys, [p[0] for p in pts], fontsize=8.5, color=INK_BRIGHT)
-    fig.tight_layout()
-    _caption(fig, "95 % CI by group bootstrap, all pixels. E-35 fails if the twin gains as much "
-             "as its arm. Read agreement.json first: see A-45.", y=-0.03)
+    for ax, key, title in ((axes[0], "within", "Within-patch AUC change (which pixels burn)"),
+                           (axes[1], "between", "Between-patch AUC change (which patches burn)")):
+        _axes(ax, title, "difference in AUC")
+        ax.axvline(0, color=INK, lw=0.8, zorder=1)
+        for y, (_, p, col) in zip(ys, pts, strict=True):
+            if p is None or p[f"d_{key}"] is None:
+                continue
+            lo, hi = p[f"d_{key}_ci"]
+            ax.plot([lo, hi], [y, y], color=col, lw=2, zorder=2, solid_capstyle="round")
+            ax.scatter([p[f"d_{key}"]], [y], s=42, color=col, edgecolor=FIG_BG, lw=1.2, zorder=3)
+            ax.text(hi + 0.001, y + 0.22, f"{p[f'd_{key}']:+.3f}", color=INK, fontsize=7.5)
+        ax.set_yticks(ys)
+        ax.set_yticklabels([p[0] for p in pts] if ax is axes[0] else [],
+                           color=INK_BRIGHT, fontsize=8)
+        ax.set_ylim(-0.7, len(pts) - 0.3)
+    for t, (_, p, _c) in zip(axes[0].get_yticklabels(), pts, strict=True):
+        if p is None:
+            t.set_fontweight("bold")
+    fig.suptitle("E-35, E-36, E-37  The fuel-side slots from imagery (slots_e35, 15/15 fits each, "
+                 "paired by fire)", color=INK_BRIGHT, x=0.01, y=0.995, ha="left", fontsize=12)
+    _caption(fig, "95 % CI by fire/block-group bootstrap; every number is Reconstructed (ours). "
+             "R2 is physics + learned residual on the pre-fire SCANFI inventory; an arm replaces "
+             "one or two of its inputs with the ecology estimator's output (eco_v3), and its twin "
+             "takes that output from another tile. The M-1/M-2 row has no between-patch value: "
+             "between-patch AUC ranks whole patches. Within-patch results have no ISSUED by "
+             "CWFIS counterpart (its grids are 2 km).", y=-0.01)
     _save(fig, out, "fuel_slot.png")
+
+
+def p7e_change_figure(mv, out):
+    plt = _plt()
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2), facecolor=FIG_BG,
+                             gridspec_kw={"wspace": 0.32, "width_ratios": [1.1, 1, 1]})
+    T = np.array(mv["fuel_transitions"], float)
+    keep = [i for i in range(len(FBP_FAMILIES)) if T[i].sum() > 0 or T[:, i].sum() > 0]
+    T = T[np.ix_(keep, keep)]
+    share = T / np.maximum(T.sum(1, keepdims=True), 1)
+    ax = axes[0]
+    _axes(ax, "Fuel family: inventory (rows) to imagery", "imagery family", "inventory family")
+    ax.grid(False)
+    ax.imshow(share, cmap="Blues", vmin=0, vmax=1)
+    labs = [FBP_FAMILIES[i] for i in keep]
+    ax.set_xticks(range(len(keep)), labs)
+    ax.set_yticks(range(len(keep)), [f"{lab} ({T[i].sum() / T.sum():.0%})"
+                                     for i, lab in enumerate(labs)])
+    for i in range(len(keep)):
+        for j in range(len(keep)):
+            if share[i, j] >= 0.005:
+                ax.text(j, i, f"{share[i, j]:.0%}", ha="center", va="center", fontsize=7.5,
+                        color="#0f1117" if share[i, j] > 0.5 else INK_BRIGHT)
+    ax = axes[1]
+    _axes(ax, "% conifer on M-1/M-2 pixels", "imagery minus inventory (points)", "pixels")
+    ax.hist(mv["_pc_d"], bins=np.arange(-70, 72, 4), color=BLUE)
+    ax.axvline(0, color=INK, lw=0.8)
+    ax.axvline(mv["pc_M"]["median"], color=AMBER, lw=1.4)
+    ax.text(mv["pc_M"]["median"] + 2, ax.get_ylim()[1] * 0.92,
+            f"median {mv['pc_M']['median']:+.1f}", color=AMBER, fontsize=8)
+    ax = axes[2]
+    _axes(ax, "CBH on C and M pixels", "imagery CBH / default CBH (log)", "pixels")
+    bins = np.geomspace(0.2, 5, 41)
+    for fam, col in (("C", BLUE), ("M", GREEN)):
+        sel = mv["_ratio_fam"] == FBP_FAMILIES.index(fam)
+        ax.hist(mv["_ratio"][sel], bins=bins, color=col, alpha=0.75, label=f"{fam} pixels")
+    ax.set_xscale("log")
+    for b in CBH_BOUNDS:
+        ax.axvline(b, color=AMBER, lw=1, ls="--")
+    ax.axvline(1, color=INK, lw=0.8)
+    ax.legend(loc="upper right", frameon=False, labelcolor=INK, fontsize=8)
+    fig.suptitle("What the imagery changed: the slot values on 30 held-out tiles (seed 0, one "
+                 "fold's six tiles each)", color=INK_BRIGHT, x=0.01, y=1.03, ha="left",
+                 fontsize=12)
+    _caption(fig, "Left: share of each inventory family's valid pixels that the eco_v3 family "
+             "estimate sends to each family (A-45: a pixel that changes family takes the family "
+             "default, C-2, D-1/D-2, M-1/M-2 50 %, O-1). Row labels give each family's share of "
+             "pixels. Middle: % conifer the pc slot uses, imagery minus the inventory code's "
+             "value. Right: CBH ratio of A-53's height-derived form to the ST-X-3 default; "
+             "dashed = its 0.25-4 bounds.", y=-0.03)
+    _save(fig, out, "slot_change.png")
 
 
 def p7e(run: Path, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     W = _Sweep(run)
+    missing = [c for c in E35_CONFIGS if len(W.fits.get(c, [])) != 15]
+    assert not missing, f"incomplete configurations: {missing}"
     rows = p7e_rows(W)
+    fam = p7e_by_family(W)
+    lv = [W.level(c) for c in E35_CONFIGS]
+    mv = p7e_movement(run)
+    eco = json.loads((_ROOT / "narval_results/eco_fire_v1/agreement.json").read_text())
+    issued = json.loads((_ROOT / "docs/results/P7/p7c_slots_v3/summary.json").read_text())[
+        "issued_fwi_between"]
     p7e_figure(rows, out)
-    L = ["# P7e tables: the imagery fuel slot (E-35)\n", f"Run: `{_rel(run)}`. All values are "
-         "Reconstructed (ours), within-patch AUC on all pixels.\n",
-         "| arm | against R2 | twin against R2 | arm against twin | folds won against R2 |",
-         "|---|---|---|---|---|"]
+    p7e_change_figure(mv, out)
 
-    def cell(p):
-        return "" if not p else f"{p['d_within']:+.3f} {_ci(p['d_within_ci'], 3)}"
-    L += [f"| {r['label']} | {cell(r['vs_base'])} | {cell(r['twin_vs_base'])} | "
-          f"{cell(r['vs_twin'])} | {r['vs_base']['folds_won_within']}/5 |" for r in rows]
+    def cell(p, key="within", nd=3):
+        if p[f"d_{key}"] is None:
+            return "—"
+        return f"{p[f'd_{key}']:+.{nd}f} {_ci(p[f'd_{key}_ci'], nd)}"
+    L = ["# P7e tables: the fuel-side slots from imagery (E-35, E-36, E-37)\n",
+         f"Run: `{_rel(run)}`, 15/15 fits for each of 9 configurations. Every number is "
+         "**Reconstructed (ours)** unless marked **ISSUED by CWFIS**. Within-patch results have "
+         "no issued counterpart (CWFIS grids are 2 km).\n",
+         "## Levels\n",
+         "| configuration | within-patch AUC | between-patch AUC | within-year between | fits |",
+         "|---|---|---|---|---|"]
+    L += [f"| {v['config']} | {v['within']:.3f} {_ci(v['within_ci'], 3)} | {v['between']:.3f} "
+          f"{_ci(v['between_ci'], 3)} | {v['within_year_between']:.3f} | {v['n_fits']} |"
+          for v in lv]
+    L += [f"| *ISSUED by CWFIS: FWI for D-1 (P7c, same patches and folds)* | — | *{issued:.3f}* "
+          "| | |", "",
+          "## Paired contrasts (95 % CI, fire/block-group bootstrap)\n",
+          "| exp | arm | pixels | arm − R2, within | twin − R2, within | arm − twin, within | "
+          "folds won vs R2 (within) | arm − R2, between | arm − twin, between |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    L += [f"| {r['eid']} | {r['label']} | {r['pixels']} | {cell(r['vs_base'])} | "
+          f"{cell(r['twin_vs_base'])} | {cell(r['vs_twin'])} | "
+          f"{r['vs_base']['folds_won_within']}/5 | {cell(r['vs_base'], 'between')} | "
+          f"{cell(r['vs_twin'], 'between')} |" for r in rows]
+    L += ["", "## By fuel family, arms that leave the fuel type alone (reported, not predicted)\n",
+          "| arm | family | minus R2, within | fire patches |", "|---|---|---|---|"]
+    L += [f"| {f['arm']} | {f['family']} | {f['d_within']:+.4f} [{f['ci_lo']:+.4f}, "
+          f"{f['ci_hi']:+.4f}] | {f['n_fire']} |" for f in fam]
+    T = np.array(mv["fuel_transitions"], float)
+    L += ["", "## What the imagery changed (30 held-out tiles, seed 0)\n",
+          f"- Fuel family changed on **{mv['fuel_changed']:.1%}** of valid pixels. On the whole "
+          "fire packs eco_fire_v1 reports "
+          f"{eco['files']['train.h5']['fuel_changed']:.1%} (train), "
+          f"{eco['files']['val.h5']['fuel_changed']:.1%} (val).",
+          f"- % conifer on M-1/M-2 pixels, imagery minus inventory: median "
+          f"{mv['pc_M']['median']:+.1f} points (IQR {mv['pc_M']['q25']:+.1f} to "
+          f"{mv['pc_M']['q75']:+.1f}), {mv['pc_M']['n_px']:,} pixels.",
+          "- CBH ratio (A-53 form / ST-X-3 default):"]
+    L += [f"  - {k}: median {v['median_ratio']:.2f} (IQR {v['q25']:.2f}-{v['q75']:.2f}); "
+          f"lowered on {v['share_lowered']:.0%}, raised on {v['share_raised']:.0%}; at the "
+          f"0.25 bound {v['share_at_lower_bound']:.0%}, at the 4 bound "
+          f"{v['share_at_upper_bound']:.0%}; {v['n_px']:,} pixels" for k, v in mv["cbh"].items()]
+    L += ["", "Fuel family transitions (rows: inventory, columns: imagery; share of row):\n",
+          "| inventory | " + " | ".join(FBP_FAMILIES) + " | pixels |",
+          "|---|" + "---|" * (len(FBP_FAMILIES) + 1)]
+    for i, fam_i in enumerate(FBP_FAMILIES):
+        if T[i].sum():
+            L.append(f"| {fam_i} | " + " | ".join(f"{T[i, j] / T[i].sum():.0%}"
+                                                  for j in range(len(FBP_FAMILIES)))
+                     + f" | {int(T[i].sum()):,} |")
     (out / "tables.md").write_text("\n".join(L) + "\n", encoding="utf-8")
-    (out / "summary.json").write_text(json.dumps(rows, indent=1, default=float))
+    flat = [{"eid": r["eid"], "arm": r["arm"], "pixels": r["pixels"], "contrast": name,
+             **{k: (v if not isinstance(v, list) else None) for k, v in p.items()},
+             "d_within_lo": p["d_within_ci"][0], "d_within_hi": p["d_within_ci"][1],
+             "d_between_lo": p["d_between_ci"][0] if p["d_between_ci"] else None,
+             "d_between_hi": p["d_between_ci"][1] if p["d_between_ci"] else None}
+            for r in rows for name, p in (("arm-R2", r["vs_base"]), ("twin-R2", r["twin_vs_base"]),
+                                          ("arm-twin", r["vs_twin"]))]
+    _csv(out / "T_contrasts.csv", flat)
+    _csv(out / "T_levels.csv", [{k: (v if not isinstance(v, list) else f"{v[0]:.4f}/{v[1]:.4f}")
+                                 for k, v in x.items()} for x in lv])
+    _csv(out / "T_by_family.csv", fam)
+    (out / "summary.json").write_text(json.dumps(
+        {"contrasts": rows, "levels": lv, "by_family": fam, "issued_fwi_between": issued,
+         "movement": {k: v for k, v in mv.items() if not k.startswith("_")},
+         "eco_agreement": eco["files"]}, indent=1, default=float))
     (out / "run.json").write_text(json.dumps({"run": str(_rel(run))}, indent=1))
+    print(f"  wrote {_rel(out / 'tables.md')}")
 
 
 # E-41: FBP spread against CFSDS, physics only (Fire_Risk_Model eval_spread_r0.py).
@@ -6087,6 +6335,101 @@ def p7h(run: Path, out: Path):
     (out / "run.json").write_text(json.dumps({"run": str(_rel(run))}, indent=1))
 
 
+# ── P7j: the date-only control, learned half (E-43) ─────────────────────────
+#: R2 on the same pack, folds and seeds (E-19's run), as the reference level.
+E43_REF = _ROOT / "narval_results" / "slots_e19" / "20261111-0021"
+E43_BAR = 0.60          # registered 2026-11-12: the CI must reach below this
+
+
+def p7j(run: Path, out: Path, ref: Path = E43_REF):
+    out.mkdir(parents=True, exist_ok=True)
+    W = _Sweep(run, extra=(ref,))
+    c = "r1_date"
+    # The pairing needs the same patch in the same fold in both runs.
+    bad = [p for p in W.pat if p in W.patch[c]
+           and W.patch[c][p]["fold"] != W.patch["r2"][p]["fold"]]
+    assert not bad, bad[:5]
+    lv = {k: W.level(k) for k in (c, "r2")}
+    folds = W.between_folds(c)
+    rng = np.random.default_rng(0)
+    reps = [np.mean(rng.choice(folds, len(folds))) for _ in range(2000)]
+    fold_ci = list(np.percentile(reps, [2.5, 97.5]))
+    per_seed: dict[int, list[float]] = {}
+    for r in sorted(W.fits[c], key=lambda r: (r["fold"], r["seed"])):
+        per_seed.setdefault(r["fold"], []).append(r["metrics"]["score"]["auc_between"])
+    pr = W.paired("r2", c)
+    verdict = "SUPPORTED" if fold_ci[0] < E43_BAR else "REFUTED"
+    verdict_group = "SUPPORTED" if lv[c]["between_ci"][0] < E43_BAR else "REFUTED"
+    # What the network learned: its score against latitude, fire vs not.
+    s, fold, fire = W._score(c)
+    lat = np.array([float(p.split("_")[1]) for p in W.pat])
+    ok = np.isfinite(s)
+    rho_lat = float(np.corrcoef(_rank(s[ok]), _rank(lat[ok]))[0, 1])
+    rf = W.between_folds("r2")
+    R = {"run": str(_rel(run)), "ref_run": str(_rel(ref)), "levels": lv,
+         "between_folds": folds, "between_folds_r2": rf, "between_fold_seeds": per_seed,
+         "fold_bootstrap_ci": fold_ci, "bar": E43_BAR, "r2_minus_date": pr,
+         "verdict": verdict, "verdict_group_bootstrap": verdict_group,
+         "score_vs_latitude_spearman": rho_lat, "n_fits": len(W.fits[c]),
+         "n_patches": int(ok.sum()), "n_fire": int((fire & ok).sum())}
+    plt = _plt()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.2), facecolor=FIG_BG,
+                               gridspec_kw={"wspace": 0.28, "width_ratios": (1.15, 1)})
+    _axes(a, "Between-patch AUC by fold", "outer fold", "between-patch AUC")
+    for f in range(5):
+        a.scatter([f - 0.1] * len(per_seed[f]), per_seed[f], s=18, color=MUTED, zorder=2,
+                  label="r1_date, one seed" if f == 0 else None)
+    a.plot(np.arange(5) - 0.1, folds, "o", color=BLUE, ms=8, mec=FIG_BG, zorder=3,
+           label="r1_date, seeds averaged")
+    a.plot(np.arange(5) + 0.1, rf, "s", color=ORANGE, ms=7, mec=FIG_BG, zorder=3,
+           label="R2 (slots_e19), seeds averaged")
+    a.axhline(0.5, color=MUTED, lw=1, ls=":")
+    a.axhline(E43_BAR, color=AMBER, lw=1.2, ls="--", label="registered bar, 0.60")
+    a.set_xticks(range(5))
+    a.set_ylim(0.4, 1.0)
+    a.legend(fontsize=7.5, facecolor=AX_BG, edgecolor=SPINE, labelcolor=INK, loc="center left",
+             bbox_to_anchor=(0.0, 0.5), ncol=2)
+    _axes(b, "What r1_date learned: score against latitude", "latitude (deg N)",
+          "patch score (seeds averaged)")
+    b.scatter(lat[ok & ~fire], s[ok & ~fire], s=14, color=MUTED, alpha=0.7,
+              label="non-fire patch")
+    b.scatter(lat[ok & fire], s[ok & fire], s=14, color=ORANGE, alpha=0.8, label="fire patch")
+    b.legend(fontsize=7.5, facecolor=AX_BG, edgecolor=SPINE, labelcolor=INK)
+    _caption(fig, "E-43, learned half. r1_date: R1 on day of year (sin, cos) and latitude only, "
+             "no rasters, no weather; 5 folds x 3 seeds on the v2 pack. Between-patch AUC is "
+             "computed per fold and averaged. Scores from different folds' models are not on "
+             "one scale (right panel pools them). Reconstructed (ours).", y=-0.04)
+    _save(fig, out, "date_only.png")
+    L = ["# P7j tables: the date-only control, learned half (E-43)\n",
+         f"Run: `{_rel(run)}`; R2 from `{_rel(ref)}` (same pack, folds and seeds). "
+         "Reconstructed (ours).\n",
+         "| configuration | fits | between [95 % CI, group bootstrap] | within-year between | "
+         "within (fire patches) |", "|---|---|---|---|---|"]
+    for k, v in lv.items():
+        L.append(f"| {k} | {v['n_fits']} | {v['between']:.4f} {_ci(v['between_ci'], 4)} | "
+                 f"{v['within_year_between']:.4f} | {v['within']:.4f} |")
+    L += ["", f"Fold bootstrap of r1_date's between-patch AUC (registered): {np.mean(folds):.4f} "
+          f"{_ci(fold_ci, 4)}; bar {E43_BAR:.2f}: **{verdict}**.",
+          f"Group bootstrap: {lv[c]['between']:.4f} {_ci(lv[c]['between_ci'], 4)}: "
+          f"{verdict_group}.",
+          f"R2 - r1_date between: {pr['d_between']:+.4f} {_ci(pr['d_between_ci'], 4)}, "
+          f"{pr['folds_won_between']}/5 folds.", "",
+          "| fold | r1_date seeds | r1_date (seeds averaged) | R2 |", "|---|---|---|---|"]
+    L += [f"| {f} | {', '.join(f'{x:.3f}' for x in per_seed[f])} | {folds[f]:.4f} | "
+          f"{rf[f]:.4f} |" for f in range(5)]
+    L += ["", "Score against latitude, Spearman over patches (pooled across folds): "
+          f"{rho_lat:+.2f}."]
+    (out / "tables.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    _csv(out / "T_date_only_folds.csv",
+         [{"fold": f, "r1_date_seeds": ";".join(f"{x:.4f}" for x in per_seed[f]),
+           "r1_date": folds[f], "r2": rf[f]} for f in range(5)])
+    (out / "summary.json").write_text(json.dumps(R, indent=1, default=float))
+    (out / "run.json").write_text(json.dumps({"run": str(_rel(run)), "ref_run": str(_rel(ref))},
+                                             indent=1))
+    print(f"E-43 learned half: between {np.mean(folds):.4f} fold CI {fold_ci} -> {verdict}; "
+          f"group CI {lv[c]['between_ci']} -> {verdict_group}")
+
+
 # ── P9b: ignition learned rungs (E-45, A-48) ────────────────────────────────
 # Each matched set (a start and up to five controls sharing its weather) is
 # held out in one fold. Matched-set AUC = the share of (start, control) pairs
@@ -6270,7 +6613,8 @@ PHASES = {"P2": (p2, "P2/p2_r0"), "P3": (p3, "P3/p3_dated"), "P4": (p4, "P4/p4_p
           "P9": (p9, "P9/p9_ignition"), "P6f": (p6f, "P6/p6f_lfmc"),
           "P7d": (p7d, "P7/p7d_weather_age"),
           "P7f": (p7f, "P7/p7f_station_distance"), "P7g": (p7g, "P7/p7g_weather_inputs"),
-          "P7h": (p7h, "P7/p7h_daylat"), "P9b": (p9b, "P9/p9b_ignition_rungs"),
+          "P7h": (p7h, "P7/p7h_daylat"), "P7j": (p7j, "P7/p7j_date_only"),
+          "P9b": (p9b, "P9/p9b_ignition_rungs"),
           "P6f2": (p6f, "P6/p6f_lfmc_v2")}
 
 

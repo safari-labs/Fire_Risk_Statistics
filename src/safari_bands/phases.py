@@ -1513,6 +1513,57 @@ PHASES: tuple[Phase, ...] = (
         ),
     ),
     Phase(
+        "P7e", "The fuel-side slots from imagery: replace forms (slots_e35)", "2026-11-18",
+        "P7/p7e_fuel_slot", "README.md",
+        "The ecology estimator (eco_v3, run on the fire packs as eco_fire_v1) replaces the "
+        "inventory's fuel type (E-35), percent conifer (E-36) or crown base height (E-37) "
+        "inside R2, each with a shuffled twin that scores with another tile's estimate. 9 "
+        "configurations x 5 folds x 3 seeds, 135 of 135 fits, v2 pack. Every number is "
+        "Reconstructed (ours).",
+        (
+            Entry("E-35", "experiment", "REFUTED",
+                  result="Fuel type from imagery minus R2: within -0.004 [-0.017, +0.010] "
+                         "(3/5 folds), between -0.003 [-0.020, +0.013]. Fuel type and % "
+                         "conifer: -0.010 [-0.023, +0.003]. The twins lose 0.047 and 0.172, "
+                         "so the falsifier (twin gains as much) does not fire.",
+                  conclusion="The imagery fuel map is real, aligned information, but it "
+                             "ranks burned pixels no better than the pre-fire inventory, "
+                             "though it changes the family on about half the pixels (mostly "
+                             "to open ground, fuelled as O-1). Refreshing FBP fuel type is "
+                             "not a reason to fly the imager on this outcome."),
+            Entry("E-36", "experiment", "REFUTED",
+                  result="On M-1/M-2 pixels, replace minus R2 +0.011 [-0.001, +0.025] (4/5 "
+                         "folds); minus its twin +0.017 [+0.009, +0.024]. All pixels +0.003 "
+                         "[-0.002, +0.009]. Imagery raised % conifer there by a median 13.7 "
+                         "points.",
+                  conclusion="Narrowly refuted: the gain on mixedwood does not clear 0, "
+                             "though imagery % conifer beats its twin, as E-57 found for the "
+                             "correct form. The closest of the three to a positive result; "
+                             "mixedwood is about a fifth of the pixels."),
+            Entry("E-37", "experiment", "REFUTED",
+                  result="Replace minus R2: within -0.002 [-0.009, +0.006], between +0.003; "
+                         "minus its twin +0.000. CBH lowered on 72 % of C and M pixels "
+                         "(median ratio 0.66; 18 % at the 0.25 bound).",
+                  conclusion="CBH from imagery height (A-53's placeholder form) moves the "
+                             "crowning threshold on most crown-fuel pixels but not skill. "
+                             "The falsifier (CFB never engages) does not hold (P7: 47 % of "
+                             "burnable pixels at the default)."),
+            Entry("P7e-M1", "measurement", "MEASURED", title="The twins' saved maps",
+                  question="Do the saved slot and fuel maps show what each configuration "
+                           "scored with?",
+                  independent="real arm vs shuffled twin",
+                  dependent="samples.npz fuel_used and slot_* against the twin's permutation",
+                  result="Not for twins: run_slots.sample_maps permutes only inside the "
+                         "scoring step, and saves fuel_used, slot_* and delta_* from the "
+                         "unpermuted batch. A twin's saved fuel map equals its arm's. Its pred "
+                         "map and every metric do use the permuted inputs.",
+                  conclusion="Metrics are unaffected. Twin slot and fuel maps are not "
+                             "drawn or summarised here. The same applies to the twins' "
+                             "correction maps in P7 and P7c (E-57's imagery-part SD for the "
+                             "twin is the twin's head on the real tile)."),
+        ),
+    ),
+    Phase(
         "P7f", "Station-distance stratification (slots_v2)", "2026-11-10",
         "P7/p7f_station_distance", "README.md",
         "E-17 read from the slot sweep already held: R4 and the PC + FMC + CBH slot arm, each "
@@ -1617,6 +1668,23 @@ PHASES: tuple[Phase, ...] = (
                   result="rigid SWIR shift costs 0.0001 at 1/4 px, 0.0007 at 1 px and 0.0024 at "
                          "2 px: two pixels cost little, so the rigid-shift risk is retired.",
                   conclusion="Rigid SWIR misregistration up to 2 px costs little at this label."),
+        ),
+    ),
+    Phase(
+        "P7j", "The date-only control, learned half (slots_e43)", "2026-11-12",
+        "P7/p7j_date_only", "README.md",
+        "E-43's learned half: r1_date, R1 on day of year (sin, cos) and latitude only, no "
+        "rasters and no weather, 15/15 fits on the slot sweeps' folds; R2 from slots_e19 "
+        "for scale.",
+        (
+            Entry("E-43", "experiment", "SUPPORTED",
+                  result="r1_date between-patch AUC 0.537, fold bootstrap [0.512, 0.563], "
+                         "group bootstrap [0.486, 0.586]: wholly below the registered 0.60. "
+                         "R2 - r1_date +0.343 [+0.271, +0.411].",
+                  conclusion="A learner cannot read the pseudo-date rule: dates and latitude "
+                             "together reach 0.54, about what P3's single features did. The "
+                             "small real signal is at most a tenth of R2's margin over "
+                             "chance."),
         ),
     ),
     Phase(
@@ -1768,6 +1836,28 @@ PHASES: tuple[Phase, ...] = (
                              "eight-band set at its best size; its value is largest for "
                              "small models (about 0.006 at 8x2), which is why the band "
                              "searches at 8x2 ranked it first."),
+        ),
+    ),
+    Phase(
+        "P12g", "SWIR band placement and spectral resolution (E-24, E-25)", "2026-11-12",
+        "P12/p12_swir_res", "README.md",
+        "hs_e24_e25 on AVIRIS-NG (aviris_v4), hs_v4's folds and seeds, 64x2, 15/15: the "
+        "configured SWIR slots with 1210/20 in place of 1240/20 (E-24), and the custom VNIR "
+        "block with all 99 rule-7-clean 5 nm SWIR channels against its 4 SWIR bands (E-25). "
+        "The shared sets reproduce sensors_fixed exactly.",
+        (
+            Entry("E-24", "experiment", "SUPPORTED",
+                  result="1210 - 1240: +0.0014 [-0.0037, +0.0065] combined; height -0.014 "
+                         "[-0.025, -0.003] (0/5 folds); % conifer +0.016 (ns).",
+                  conclusion="The two centres tie on combined skill; 1240 wins height, 1210 "
+                             "gains O2 margin. Either is defensible; the choice is an "
+                             "option for James (A-49)."),
+            Entry("E-25", "experiment", "SUPPORTED",
+                  result="99 SWIR channels - 4 bands: +0.0078 [-0.0105, +0.0260], within one "
+                         "SE; % conifer +0.038 [+0.008, +0.068]; noise-free +0.003.",
+                  conclusion="SWIR hyperspectral buys little over 4 well-placed bands, as "
+                             "E-66 found for VNIR; its only clear gain is % conifer. Read at "
+                             "64x2 only."),
         ),
     ),
     Phase(

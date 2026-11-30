@@ -52,3 +52,9 @@ The shuffled twins are within ±0.004 everywhere.
 python scripts/make_results_package.py --phase P7f --run narval_results/slots_v2/7289478
 python scripts/make_phase_docs.py --phase P7f
 ```
+
+<!-- qual:start -->
+## Qualitative view per experiment
+
+- **E-17** Station-density stratification (patch map): [qual_E-17_patch_map.png](qual_E-17_patch_map.png)
+<!-- qual:end -->

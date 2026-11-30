@@ -50,10 +50,13 @@ What substituting each CFFDRS input changed, across the phases so far. Table: [v
 | [P7g](P7/p7g_weather_inputs/README.md) | 2026-11-11 | Weather age, one input at a time (lags_v2) | 1 SUPPORTED |
 | [P7h](P7/p7h_daylat/README.md) | 2026-11-11 | Latitude-correct day length under R2 (slots_e19) | 1 REFUTED |
 | [P7i](P7/p7i_legacy_v2/README.md) | 2026-11-11 | Legacy band, axis and index sweeps on the v2 pack | 2 MIXED, 5 REFUTED, 5 SUPPORTED |
+| [P12g](P12/p12_swir_res/README.md) | 2026-11-12 | SWIR band placement and spectral resolution (E-24, E-25) | 2 SUPPORTED |
+| [P7j](P7/p7j_date_only/README.md) | 2026-11-12 | The date-only control, learned half (slots_e43) | 1 SUPPORTED |
+| [P7e](P7/p7e_fuel_slot/README.md) | 2026-11-18 | The fuel-side slots from imagery: replace forms (slots_e35) | 1 MEASURED, 3 REFUTED |
 
 ## Experiments
 
-54 of 68 experiments have a result. The register state says whether it can run again; the verdicts are what the phases found, oldest first. Full definitions: [EXPERIMENTS.md](../EXPERIMENTS.md).
+57 of 68 experiments have a result. The register state says whether it can run again; the verdicts are what the phases found, oldest first. Full definitions: [EXPERIMENTS.md](../EXPERIMENTS.md).
 
 | experiment | register state | verdicts | results | own views |
 |---|---|---|---|---|
@@ -80,8 +83,8 @@ What substituting each CFFDRS input changed, across the phases so far. Table: [v
 | E-21 Fuel-layer refresh | Partial result | P2 AT RISK, P3 AT RISK | [P2/p2_r0](P2/p2_r0/), [P3/p3_dated](P3/p3_dated/) | [inventory_age](P3/p3_dated/qual_E-21_inventory_age.png) |
 | E-22 Ecology arm | Concluded | P6a SUPPORTED, P6a-v3 SUPPORTED | [P6/p6a_ecology](P6/p6a_ecology/), [P6/p6a_ecology_v3](P6/p6a_ecology_v3/) | - |
 | E-23 SWIR band placement | Concluded | P12a MIXED | [P12/p12_bands](P12/p12_bands/) | - |
-| E-24 1209 vs 1240 nm | Runnable now | - | - | - |
-| E-25 Spectral resolution: HS vs MS | Runnable now | - | - | - |
+| E-24 1209 vs 1240 nm | Concluded | P12g SUPPORTED | [P12/p12_swir_res](P12/p12_swir_res/) | - |
+| E-25 Spectral resolution: HS vs MS | Concluded | P12g SUPPORTED | [P12/p12_swir_res](P12/p12_swir_res/) | - |
 | E-26 Within-fire burn pattern | Concluded | P7i SUPPORTED | [P7/p7i_legacy_v2](P7/p7i_legacy_v2/) | - |
 | E-27 Cost per input channel | Concluded | P12e REFUTED | [P12/p12_hw_mantis](P12/p12_hw_mantis/) | - |
 | E-28 Co-registration tolerance | Concluded | P7i REFUTED | [P7/p7i_legacy_v2](P7/p7i_legacy_v2/) | - |
@@ -91,15 +94,15 @@ What substituting each CFFDRS input changed, across the phases so far. Table: [v
 | E-32 CFFDRS as is (R0) | Partial result | P2 SUPPORTED, P3 SUPPORTED | [P2/p2_r0](P2/p2_r0/), [P3/p3_dated](P3/p3_dated/) | [r0](P2/p2_r0/qual_E-32_r0.png) |
 | E-33 Fuel inventory comparison | Concluded | P2 REFUTED | [P2/p2_r0](P2/p2_r0/) | [inventories](P2/p2_r0/qual_E-33_inventories.png) |
 | E-34 Learned CFFDRS (R1/R2) | Concluded | P5 PENDING, P7 MIXED | [P5/p5_slotnet](P5/p5_slotnet/), [P7/p7_slots](P7/p7_slots/) | - |
-| E-35 Fuel-type slot | Runnable now | - | - | - |
-| E-36 Percent-conifer slot | Partial result | P5 PENDING, P7 AT RISK | [P5/p5_slotnet](P5/p5_slotnet/), [P7/p7_slots](P7/p7_slots/) | [pc](P7/p7_slots/qual_E-36_pc.png) |
-| E-37 Crown-base-height slot | Runnable now | P5 PENDING, P7 AT RISK | [P5/p5_slotnet](P5/p5_slotnet/), [P7/p7_slots](P7/p7_slots/) | [cbh](P7/p7_slots/qual_E-37_cbh.png) |
+| E-35 Fuel-type slot | Concluded | P7e REFUTED | [P7/p7e_fuel_slot](P7/p7e_fuel_slot/) | [fuel](P7/p7e_fuel_slot/qual_E-35_fuel.png) |
+| E-36 Percent-conifer slot | Concluded | P5 PENDING, P7 AT RISK, P7e REFUTED | [P5/p5_slotnet](P5/p5_slotnet/), [P7/p7_slots](P7/p7_slots/), [P7/p7e_fuel_slot](P7/p7e_fuel_slot/) | [pc](P7/p7_slots/qual_E-36_pc.png), [pc_replace](P7/p7e_fuel_slot/qual_E-36_pc_replace.png) |
+| E-37 Crown-base-height slot | Concluded | P5 PENDING, P7 AT RISK, P7e REFUTED | [P5/p5_slotnet](P5/p5_slotnet/), [P7/p7_slots](P7/p7_slots/), [P7/p7e_fuel_slot](P7/p7e_fuel_slot/) | [cbh](P7/p7_slots/qual_E-37_cbh.png), [cbh_replace](P7/p7e_fuel_slot/qual_E-37_cbh_replace.png) |
 | E-38 Curing slot | Partial result | P5 PENDING, P7 PENDING, P7c PARTIAL | [P5/p5_slotnet](P5/p5_slotnet/), [P7/p7_slots](P7/p7_slots/), [P7/p7c_slots_v3](P7/p7c_slots_v3/) | [curing](P7/p7c_slots_v3/qual_E-38_curing.png) |
 | E-39 Canopy closure to in-stand moisture | Needs code | - | - | - |
 | E-40 Green-up slot | Needs code | - | - | - |
 | E-41 Spread R0 (CFSDS) | Partial result | P8a PARTIAL | [P8/p8a_spread](P8/p8a_spread/) | [progression](P8/p8a_spread/qual_E-41_progression.png) |
 | E-42 Spread slot value | Needs a pack | - | - | - |
-| E-43 Date-only control | Runnable now | P3 SUPPORTED | [P3/p3_dated](P3/p3_dated/) | - |
+| E-43 Date-only control | Concluded | P3 SUPPORTED, P7j SUPPORTED | [P3/p3_dated](P3/p3_dated/), [P7/p7j_date_only](P7/p7j_date_only/) | - |
 | E-44 Ignition R0 | Partial result | P9 SUPPORTED | [P9/p9_ignition](P9/p9_ignition/) | [sets](P9/p9_ignition/qual_E-44_sets.png) |
 | E-45 Ignition slot value | Partial result | P9b REFUTED | [P9/p9b_ignition_rungs](P9/p9b_ignition_rungs/) | [sets_map](P9/p9b_ignition_rungs/qual_E-45_sets_map.png) |
 | E-46 Band and index decision | Partial result | P12a SUPPORTED | [P12/p12_bands](P12/p12_bands/), [P12/p12_weights](P12/p12_weights/) | [band_placement](P12/p12_bands/qual_E-46_band_placement.png) |

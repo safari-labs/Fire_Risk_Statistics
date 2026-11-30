@@ -43,3 +43,9 @@ Between patches, by band: 0–55° N −0.003, 55–60° N −0.001, 60–90° N
 python scripts/make_results_package.py --phase P7h --run narval_results/slots_e19/20261111-0021
 python scripts/make_phase_docs.py --phase P7h
 ```
+
+<!-- qual:start -->
+## Qualitative view per experiment
+
+- **E-19** Latitude-banded weather (existing): [daylat.png](daylat.png)
+<!-- qual:end -->

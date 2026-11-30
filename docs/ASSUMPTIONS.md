@@ -1739,3 +1739,23 @@ None of the three has a valid v1 result: E-13 and E-14 never ran on the NBAC pac
 | Bare, unburned, water | 0 |
 
 The old sidecars fed no result, so they were overwritten. How the label enters a pack is Q43.
+
+## A-58: The CFS 2019–2023 FMC grids are issued FBP FMC, a reference only (2026-11-22)
+
+**Status: noted, to be continued.** Checked 2026-11-17; nothing uses these grids yet.
+
+**The data.** `Fire_Risk_Model/data/FMC/forJames/` arrived 2026-11-16. It holds 1,825 daily `fmcYYYYMMDD.tif` files from 2019-01-01 to 2023-12-31 (2019-08-01 is missing), on a 2 km grid in EPSG:3978. It is the CWFIS operational FMC grid for the development years.
+
+**What the check found.**
+- **The values are the FBP equation.** Positive values are FBP eqs. 6–8 of |day − D0|: 98 % of 600 sampled fuel cells match to 0.01 all season (the minimum value is 85). The grid carries no stand information.
+- **The negatives are codes.** From 2020 they are the CWFIS codes: −101 non-fuel, −102 water and −106. 2019 uses −118 to −121, not yet decoded.
+- **Valid cells follow the fire-weather season.** In 2021 the first valid day of year is p5 83, median 121 and p95 161.
+
+**What it is not.** It is a CFFDRS output, so rule 3 bars it as a label. It does not unblock E-16, Q14 or a measured-FMC arm. Every value read from it is labelled Issued (CWFIS).
+
+**Uses to pick up later (reference only):**
+1. **FMC on the development years.** Extend E-56's comparison of ours and issued FMC (rho 0.99 on 2024) to the 2019–2023 development patches.
+2. **Issued season start-up.** The first valid day per cell is CWFIS's operational start-up. It is a reference for E-51 and E-18, which so far used reconstructed start-up only.
+3. **Issued non-fuel and water mask.** Cross-check our fuel inventories against it.
+
+All three are local CPU work with no training. The 2019 codes need decoding first. Q30 part 2 is answered for FMC by this delivery.

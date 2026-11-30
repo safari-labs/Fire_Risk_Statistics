@@ -52,3 +52,9 @@ python scripts/make_swir2_package.py --k5 narval_results/arch_k5/20261109-2213 \
     --k8 narval_results/arch_k8/20261109-2213 --k8-no-b12 narval_results/arch_k8_no_b12/20261111-0021
 python scripts/make_phase_docs.py --phase P12f
 ```
+
+<!-- qual:start -->
+## Qualitative view per experiment
+
+- **E-68** SWIR2's potential on the general track: the consensus sets with and without B12 (existing): [swir2.png](swir2.png)
+<!-- qual:end -->

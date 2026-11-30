@@ -58,3 +58,9 @@ The design was registered before the run (A-50, E-20). Deltas pair within a fit;
 python scripts/make_results_package.py --phase P7g --run narval_results/lags_v2/20261111-0021
 python scripts/make_phase_docs.py --phase P7g
 ```
+
+<!-- qual:start -->
+## Qualitative view per experiment
+
+- **E-20** Weather staleness (existing): [weather_inputs.png](weather_inputs.png)
+<!-- qual:end -->

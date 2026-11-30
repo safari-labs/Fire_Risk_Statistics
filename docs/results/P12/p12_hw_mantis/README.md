@@ -115,3 +115,10 @@ bash scripts/vitis_ai.sh inspect --model ecology --in-ch 11 --base-ch 32 --depth
 python scripts/make_hw_mantis_package.py
 python scripts/make_phase_docs.py --phase P12e
 ```
+
+<!-- qual:start -->
+## Qualitative view per experiment
+
+- **E-48** Hardware decision (existing): [hw_mantis.png](hw_mantis.png)
+- **E-27** Cost per input channel (existing): [hw_mantis.png](hw_mantis.png)
+<!-- qual:end -->

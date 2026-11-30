@@ -72,3 +72,20 @@ python scripts/report_arms.py <the group's run dirs> --figure <dir> --json-out a
 ```
 
 Groups: arms (vnir, all11, vnir_swir, swir_only); neg (neg_real, neg_noise); gsd (gsd_20, gsd_40, gsd_80); cond (cond_all, cond_fire); shift (shift_raw); idx (idx_raw, idx_greenness, idx_moisture, idx_both).
+
+<!-- qual:start -->
+## Qualitative view per experiment
+
+- **E-1** VNIR band selection (existing): [pool_vnir.png](pool_vnir.png)
+- **E-2** All-11 greedy (existing): [pool_all11.png](pool_all11.png)
+- **E-3** Forced-SWIR delta (existing): [matched_k.png](matched_k.png)
+- **E-4** SWIR-only floor (existing): [pool_swir_only.png](pool_swir_only.png)
+- **E-5** Leave-one-out band value (existing): [pool_all11.png](pool_all11.png)
+- **E-6** Selection stability (existing): [pool_vnir.png](pool_vnir.png)
+- **E-7** Resolution requirement (existing): [arms_gsd.png](arms_gsd.png)
+- **E-10** Negative control (existing): [arms_neg.png](arms_neg.png)
+- **E-11** Greenness vs moisture indices (existing): [arms_idx.png](arms_idx.png)
+- **E-12** Index baseline vs learned bands (existing): [arms_idx.png](arms_idx.png)
+- **E-26** Within-fire burn pattern (existing): [arms_cond.png](arms_cond.png)
+- **E-28** Co-registration tolerance (existing): [shift_tolerance.png](shift_tolerance.png)
+<!-- qual:end -->

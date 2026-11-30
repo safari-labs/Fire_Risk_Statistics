@@ -47,6 +47,7 @@ E18_RUN = ROOT / "runs" / "20261030-e18_s2_startup"
 E56_RUN = ROOT / "runs" / "20261101-e56_cohort_2024_qual"
 SLOTS_V2 = ROOT / "narval_results" / "slots_v2" / "7289478"
 SLOTS_V3 = ROOT / "narval_results" / "slots_v3" / "20261026-2121"
+SLOTS_E35 = ROOT / "narval_results" / "slots_e35" / "20261110-1901"
 LAGS_V1 = ROOT / "narval_results" / "lags_v1" / "20261105-1625"
 IGN_V1 = ROOT / "narval_results" / "ignition_v1" / "20261105-1625"
 HS_RUN = ROOT / "narval_results" / "hs_v2_provisional" / "20261030-1755"
@@ -160,6 +161,91 @@ def slot_tiles(run: Path, cols, out: Path, name: str, title: str, caption: str,
                "B4/B3/B2). White = burned on or after D; grey = ignored or invalid. Scores as "
                "percentiles within the tile, which is what within-patch AUC ranks. " + caption,
                y=0.025)
+    R._save(fig, out, name)
+
+
+#: Fuel family colours for the replace-form views (index = R.FBP_FAMILIES).
+FAMILY_COLOURS = ("#199e70", "#a3c94f", "#3aa0b5", R.AMBER, R.PINK, R.MUTED, "#3967b5")
+
+
+def replace_tiles(run: Path, cols, out: Path, name: str, title: str, caption: str):
+    """One held-out tile per fold (seed 0) for the replace-form arms. cols are
+    (kind, label, spec): 'fuel' (cfg, field) as families; 'raw' (cfg, field,
+    vmin, vmax, unit); 'pct' cfg, the score as a within-tile percentile;
+    'drank' (cfg_a, cfg_b), the change in that percentile."""
+    from matplotlib.colors import ListedColormap, TwoSlopeNorm
+    from matplotlib.patches import Patch
+    plt = R._plt()
+    seq, div = _seq_cmaps()
+
+    def used(kind, spec):
+        return (spec,) if kind == "pct" else spec[:1] if kind in ("fuel", "raw") else spec
+    cfgs = sorted({c for k, _, s in cols for c in used(k, s)})
+    Z = {c: [np.load(run / c / f"f{f}s0" / "samples.npz") for f in range(5)] for c in cfgs}
+    cols = [("rgb", "Sentinel-2 true colour", None), ("label", "NBAC burned on/after D", None),
+            *cols]
+    fam_cmap = ListedColormap([R.AX_BG, *FAMILY_COLOURS])
+    fig, axes = plt.subplots(5, len(cols), figsize=(2.05 * len(cols), 2.2 * 5),
+                             facecolor=R.FIG_BG, gridspec_kw={"wspace": 0.04, "hspace": 0.16,
+                                                              "top": 0.9, "bottom": 0.14})
+    bars, seen = {}, set()
+    for f in range(5):
+        base = Z[cfgs[0]][f]
+        stem = str(base["stems"][0])
+        for c, (kind, lab, spec) in enumerate(cols):
+            ax = axes[f, c]
+            R._blank(ax)
+            if kind == "rgb":
+                ax.imshow(R._stretch(base["rgb"][0]), interpolation="nearest")
+            elif kind == "label":
+                a = base["label"][0, 0]
+                ax.imshow(np.where(a < 0, 2, a),
+                          cmap=ListedColormap([R.AX_BG, R.INK_BRIGHT, R.MUTED]), vmin=0, vmax=2,
+                          interpolation="nearest")
+            else:
+                for cfg in used(kind, spec):
+                    assert str(Z[cfg][f]["stems"][0]) == stem, (cfg, f)
+                if kind == "fuel":
+                    fam = R.fbp_family(Z[spec[0]][f][spec[1]][0, 0])
+                    seen |= set(np.unique(fam[fam >= 0]).tolist())
+                    ax.imshow(fam + 1, cmap=fam_cmap, vmin=0, vmax=len(FAMILY_COLOURS),
+                              interpolation="nearest")
+                elif kind == "raw":
+                    cfg, field, lo, hi, unit = spec
+                    a = Z[cfg][f][field][0, 0].astype(float)
+                    a[base["label"][0, 0] < 0] = np.nan
+                    bars[c] = (ax.imshow(a, cmap=seq, vmin=lo, vmax=hi,
+                                         interpolation="nearest"), unit)
+                elif kind == "pct":
+                    bars[c] = (ax.imshow(R._pct(Z[spec][f]["pred"][0, 0]), cmap=seq, vmin=0,
+                                         vmax=1, interpolation="nearest"),
+                               "score percentile in tile")
+                else:
+                    a = (R._pct(Z[spec[0]][f]["pred"][0, 0])
+                         - R._pct(Z[spec[1]][f]["pred"][0, 0]))
+                    bars[c] = (ax.imshow(np.clip(a, -0.3, 0.3), cmap=div,
+                                         norm=TwoSlopeNorm(0, -0.3, 0.3),
+                                         interpolation="nearest"), "change in percentile")
+            if f == 0:
+                ax.set_title(lab, color=R.INK, fontsize=8, loc="left")
+            if c == 0:
+                ax.set_ylabel(f"fold {f}\n" + stem.replace("_fire_tile", "\n"), color=R.INK,
+                              fontsize=6.5)
+    for c, (im, unit) in bars.items():
+        p = axes[-1, c].get_position()
+        cax = fig.add_axes([p.x0 + 0.004, p.y0 - 0.026, p.width - 0.008, 0.007])
+        cb = fig.colorbar(im, cax=cax, orientation="horizontal")
+        cb.set_label(unit, color=R.INK, fontsize=7)
+        cb.ax.tick_params(colors=R.INK, labelsize=6.5)
+    if seen:
+        fig.legend(handles=[Patch(color=FAMILY_COLOURS[i], label=R.FBP_FAMILIES[i])
+                            for i in sorted(seen)], loc="lower left", ncol=len(seen),
+                   frameon=False, labelcolor=R.INK, fontsize=8, bbox_to_anchor=(0.01, 0.06))
+    fig.suptitle(title, color=R.INK_BRIGHT, x=0.01, y=0.975, ha="left", fontsize=12)
+    R._caption(fig, "True colour: the v2 pack's pre-fire composite (S2 SR median, D-45..D-1, "
+               "B4/B3/B2). White = burned on or after D; grey = ignored or invalid. Scores as "
+               "percentiles within the tile, which is what within-patch AUC ranks. Every map "
+               "is Reconstructed (ours). " + caption, y=0.03)
     R._save(fig, out, name)
 
 
@@ -1005,20 +1091,54 @@ BUILD = {
     "E-44": lambda: p9_sets(RESULTS / "P9/p9_ignition"),
     "E-45": lambda: p9b_map(RESULTS / "P9/p9b_ignition_rungs"),
     "E-22": lambda: (e22_plots_map(EXT_OUT), lidar_tracks(EXT_OUT)),
-    "E-36": lambda: slot_tiles(
+    "E-36": lambda: (slot_tiles(
         SV2, [("r2:pred", "R2"), ("r3_pc:pred", "R3 PC"), ("r3_pc:delta_pc", "PC correction"),
               ("r3_pc_shuffled:delta_pc", "twin's correction")], RESULTS / "P7/p7_slots",
         "qual_E-36_pc.png", "E-36  Percent-conifer slot: one held-out tile per fold (seed 0)",
         "Flat orange is real: the correction sits pinned at its -30 bound (see corrections.png). "
         "The twin's imagery is shuffled, so it learns only that constant.",
         delta_label="correction (points)"),
-    "E-37": lambda: slot_tiles(
+        replace_tiles(
+        SLOTS_E35, [("fuel", "fuel: inventory (SCANFI)", ("r3_fuel_replace", "fuel_inventory")),
+                    ("raw", "% conifer: inventory", ("r2", "slot_pc", 0, 100, "% conifer")),
+                    ("raw", "% conifer: imagery",
+                     ("r3_pc_replace", "slot_pc", 0, 100, "% conifer")),
+                    ("pct", "R2", "r2"), ("pct", "R3 % conifer from imagery", "r3_pc_replace"),
+                    ("drank", "imagery arm minus R2", ("r3_pc_replace", "r2"))],
+        RESULTS / "P7/p7e_fuel_slot", "qual_E-36_pc_replace.png",
+        "E-36  % conifer replaced by the ecology estimator: one held-out tile per fold (seed 0)",
+        "FBP reads % conifer only on M-1/M-2 pixels (teal in the fuel column); elsewhere the "
+        "slot is carried but unused.")),
+    "E-37": lambda: (slot_tiles(
         SV2, [("r2:pred", "R2"), ("r3_cbh:pred", "R3 CBH"), ("r3_cbh:delta_cbh", "CBH correction"),
               ("r3_cbh_shuffled:delta_cbh", "twin's correction")], RESULTS / "P7/p7_slots",
         "qual_E-37_cbh.png", "E-37  Crown-base-height slot: one held-out tile per fold (seed 0)",
         "The flat blue is real: the correction sits pinned at its +0.7 bound on most tiles (see "
         "corrections.png). The twin's imagery is shuffled, so it learns only that constant.",
         delta_max=0.7, delta_label="correction (log factor)"),
+        replace_tiles(
+        SLOTS_E35, [("fuel", "fuel: inventory (SCANFI)", ("r3_fuel_replace", "fuel_inventory")),
+                    ("raw", "CBH: ST-X-3 default", ("r2", "slot_cbh", 0, 12, "CBH (m)")),
+                    ("raw", "CBH: from imagery height",
+                     ("r3_cbh_replace", "slot_cbh", 0, 12, "CBH (m)")),
+                    ("pct", "R2", "r2"), ("pct", "R3 CBH from imagery", "r3_cbh_replace"),
+                    ("drank", "imagery arm minus R2", ("r3_cbh_replace", "r2"))],
+        RESULTS / "P7/p7e_fuel_slot", "qual_E-37_cbh_replace.png",
+        "E-37  CBH from the ecology estimator's height: one held-out tile per fold (seed 0)",
+        "A-53's PLACEHOLDER form: ST-X-3 default x eco height / the fuel's median SCANFI height, "
+        "bounded 0.25-4. CBH acts only where FBP can crown (C and M).")),
+    "E-35": lambda: replace_tiles(
+        SLOTS_E35, [("fuel", "fuel: inventory (SCANFI)", ("r3_fuel_replace", "fuel_inventory")),
+                    ("fuel", "fuel: imagery (eco_v3)", ("r3_fuel_replace", "fuel_used")),
+                    ("pct", "R2", "r2"), ("pct", "R3 fuel from imagery", "r3_fuel_replace"),
+                    ("pct", "shuffled twin", "r3_fuel_replace_shuffled"),
+                    ("drank", "imagery arm minus R2", ("r3_fuel_replace", "r2"))],
+        RESULTS / "P7/p7e_fuel_slot", "qual_E-35_fuel.png",
+        "E-35  Fuel type replaced by the ecology estimator: one held-out tile per fold (seed 0)",
+        "A pixel whose estimated family differs from the inventory's takes the family default "
+        "(A-45): C-2, D-1/D-2, M-1/M-2 50 %, O-1 (O is open ground: shrub, bryoid or herb under "
+        "10 % closure). The twin scores with another tile's estimate; its fuel map is not "
+        "drawn because run_slots saves the unpermuted one."),
     "E-20": lambda: (slot_tiles(
         SV2, [("r2:pred", "R2, 1-day codes"), ("r2_lag7:pred", "R2, 7-day codes"),
               ("r2_lag7:pred-r2:pred", "change in rank")], RESULTS / "P7/p7_slots",
@@ -1132,6 +1252,9 @@ QUAL = [
     ("E-26", "P7/p7i_legacy_v2", "existing", ["arms_cond.png"]),
     ("E-28", "P7/p7i_legacy_v2", "existing", ["shift_tolerance.png"]),
     ("E-68", "P12/p12_swir2", "existing", ["swir2.png"]),
+    ("E-43", "P7/p7j_date_only", "existing", ["date_only.png"]),
+    ("E-24", "P12/p12_swir_res", "existing", ["swir_res.png"]),
+    ("E-25", "P12/p12_swir_res", "existing", ["swir_res.png"]),
     ("P6f-C2", "P6/p6f_reference", "spectra", ["qual_P6f_spectra.png"]),
     ("E-65", "P6/p6f_lfmc_v2", "site series", ["qual_E-64_series.png"]),
     ("E-66", "P12/p12_sensors", "band placement", ["qual_E-66_sensor_bands.png"]),
@@ -1141,9 +1264,9 @@ QUAL = [
     ("P1-3", "P1/p1_physics", "patch map", ["qual_P1_slot_maps.png"]),
     ("P5-M1", "P5/p5_slotnet", "existing", ["tiles.png"]),
     ("P6hs-C1", "P6/p6a_hs_provisional", "existing", ["placement.png"]),
-    ("E-35", "P7/p7e_fuel_slot", "none", "PENDING: eco_v3 is done; needs sweep_eco_fire's "
-     "sidecars and the slot sweep. The runs save fuel_used and fuel_inventory in samples.npz "
-     "for the tiles."),
+    ("E-35", "P7/p7e_fuel_slot", "tiles", ["qual_E-35_fuel.png", "slot_change.png"]),
+    ("E-36", "P7/p7e_fuel_slot", "tiles", ["qual_E-36_pc_replace.png"]),
+    ("E-37", "P7/p7e_fuel_slot", "tiles", ["qual_E-37_cbh_replace.png"]),
     ("E-64", "P6/p6f_lfmc", "site series", ["qual_E-64_series.png", "lfmc_scatter.png"]),
     ("E-29", "P6/p6f_lfmc", "site series", ["qual_E-64_series.png"]),
     ("E-45", "P9/p9_ignition", "none", "PENDING: the ignition sweep has not run (A-48). The view "
