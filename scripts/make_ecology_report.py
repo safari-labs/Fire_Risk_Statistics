@@ -1,8 +1,8 @@
 # ruff: noqa: E501  (report prose; the PDF, not the source, is read)
 """scripts/make_ecology_report.py
 
-The SAFARI ecology report, one of four (Orbits, RF, Power, Ecology) that support each other
-without repeating: what the sensors will measure, what that adds to the Canadian Forest Fire
+The SAFARI ecology report, one of seven (Orbits, RF, Power, Ecology, Integration, Thermal, Budget)
+that support each other without repeating: what the sensors will measure, what that adds to the Canadian Forest Fire
 Danger Rating System (CFFDRS), why these sensors rather than others, and which onboard board
 runs the model. It owns those facts; the other reports cite its sections.
 
@@ -12,8 +12,8 @@ Everything is read from the results packages: the CFFDRS slot table (docs/CFFDRS
 current there), the value map (docs/results/value_map.csv), the P7 ladder, P12's Mantis-mode and
 hardware packages (through make_payload_report's Data), the sensor library
 (CubeSat_Sensors_and_Lenses.xlsx, with A-52's corrections), the power model's board results
-(../Power_Estimator/results/tables/comm_configs.csv) and the budgets
-(../Power_Estimator/results/budgets/budgets.json). The payload and Stage 1 interim reports stay
+(../Power_Estimator/results/tables/comm_configs.csv) and the budgets' board picks
+(../Power_Estimator/results/budgets/budgets.json); the budget lines are in the Budget report. The payload and Stage 1 interim reports stay
 as they are.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
 from reportlab.lib.pagesizes import letter  # noqa: E402
 from reportlab.lib.units import inch  # noqa: E402
-from reportlab.platypus import CondPageBreak, SimpleDocTemplate, Spacer  # noqa: E402
+from reportlab.platypus import CondPageBreak, SimpleDocTemplate  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_payload_report as PR  # noqa: E402
@@ -46,7 +46,7 @@ OUT = DOCS / "report" / "SAFARI_ecology_report.pdf"
 PR.FIG_R = DOCS / "report" / "figures_ecology"
 PR.TITLE = TITLE = "SAFARI 3U: what it measures and what that adds to fire danger rating"
 DATE = "20 November 2026"
-P, bullets, table, figure, boxed = PR.P, PR.bullets, PR.table, PR.figure, PR.boxed
+P, bullets, table, figure = PR.P, PR.bullets, PR.table, PR.figure
 BUDGET_S = 43.0                      # Orbits report §4
 
 MS_BANDS = [("Blue", 480, 69), ("Green", 545, 70), ("Red", 660, 60), ("Panchromatic", 625, 350),
@@ -95,36 +95,15 @@ SOURCES = [
 ]
 
 
-# ---------------------------------------------------------------- shared with the other three reports
-def four_reports_box(this):
-    rows = [("Orbits", "where and when SAFARI passes and images, what it collects, when it can be reached"),
-            ("RF", "the radio links: rates, reliability while tumbling, antennas, the ground segment and its cost"),
-            ("Power", "what each unit draws, the solar arrays, the battery and EPS"),
-            ("Ecology", "what the sensors measure, what it adds to CFFDRS, why these sensors and this board")]
-    text = "<b>Four SAFARI reports</b> support each other without repeating; each fact is in one of them. " + \
-        "; ".join(f"<b>{n}</b>{' (this one)' if n == this else ''}: {t}" for n, t in rows) + "."
-    return boxed([P(text, "box")])
-
-
-def budget_table(B, owner):
+def board_sentence(B):
+    """Which board each budget takes, from the budget picks."""
     if B is None:
-        return [P("The budget sheets have not been built yet (Power_Estimator/scripts/budgets.py).")]
-    ids = [b["id"] for b in B["budgets"]]
-    rows = []
-    for ln in B["lines"]:
-        if owner not in (ln.get("owner"), ln.get("qty_owner")):
-            continue
-        cells = [f"<b>{ln['name']}</b>"]
-        for i in ids:
-            c = ln["picks"].get(i)
-            cells.append("—" if not c else f"{c['item']}, US${c['cost']}<br/>{c.get('perf', '')}")
-        rows.append(cells)
-    w = (1 - 0.14) / len(ids)
-    return [table(["Line", *[b["label"] for b in B["budgets"]]], rows, [0.14] + [w] * len(ids),
-                  caption="Budget lines this report backs: the pick in each budget, its price and what it buys.",
-                  note="Prices in US$, as the team's sheet. The budgets workbook (SAFARI_CubeSat_Budgets.xlsx) has "
-                       "every line and total; the Recommended budget's other lines are backed by the Power and RF "
-                       "reports.")]
+        return ""
+    lbl = {b["id"]: b["label"] for b in B["budgets"]}
+    picks = B.get("picks", {})
+    names = {"xiphos_q7": "Q7", "xiphos_q8": "Q8"}
+    parts = [f"{lbl[i]}: {names.get(p.get('board'), p.get('board'))}" for i, p in picks.items() if i in lbl]
+    return " (" + "; ".join(parts) + ")" if parts else ""
 
 
 # ---------------------------------------------------------------- data
@@ -225,20 +204,7 @@ def build():
     story += [P(TITLE, "title"),
               P("What SAFARI's camera will measure over Canada's forests, what that adds to the Canadian Forest Fire "
                 "Danger Rating System, why this camera and these bands rather than others, and which onboard board "
-                f"runs the model. From SAFARI's band-design study. {DATE}.", "subtitle"),
-              four_reports_box("Ecology"), Spacer(1, 8)]
-    story.append(boxed([
-        P("<b>SAFARI maps the state of the forest fuel, not its moisture.</b> From each scene it makes four layers "
-          "that the Fire Behaviour Prediction System takes as fixed inputs today: percent conifer, canopy closure, "
-          "canopy height and fuel family. It does this with the Dragonfly Mantis's standard multispectral block and "
-          "four of its SWIR filters, imaged together.", "box"), Spacer(1, 4),
-        P(f"Adding the SWIR filters to the multispectral block raises combined skill by "
-          f"{g_std_swir['d']:+.3f}, to {R['std_nearest']['mean']:.3f}, close to Sentinel-2's 12 bands "
-          f"({R['s2']['mean']:.3f}). The results so far do not show the refreshed structure layers predicting fire "
-          "better than the forest inventory they would replace, and the moisture codes stay with the weather; "
-          "grass curing is the one input where imagery has helped. A Xiphos Q8 runs the best model in under 0.2 s a "
-          f"scene against {BUDGET_S:g} s; the Q7 fits at 2 W with less margin; the Jetson-based AICube on the team's "
-          "sheet cannot take the Mantis's data and draws 20–25 W.", "box")]))
+                f"runs the model. From SAFARI's band-design study. {DATE}.", "subtitle")]
 
     # ---- 1. CFFDRS
     story.append(P("1. What CFFDRS computes and what it cannot see", "h1"))
@@ -364,7 +330,7 @@ def build():
         [list(c) for c in CANDIDATES], [0.19, 0.13, 0.13, 0.05, 0.05, 0.05, 0.05, 0.35],
         caption="Every camera in the team's sensor library, against SAFARI's needs.",
         note="Values from the sensor library, corrected by A-52 (the Mantis SWIR mode shares the head's 32 m GSD and "
-             "32 km swath). No vendor publishes prices; the team's sheet carries the Mantis at US$60,000.",
+             "32 km swath). No vendor publishes prices; the team's sheet carries the Mantis at C$84,000.",
         highlight=(0, 1)))
     story.append(P(
         "Among the Mantis modes, the evidence ranks them on the same ground (Figure 2). One chain alone: the "
@@ -480,17 +446,16 @@ def build():
         note="The sensor noise is a placeholder until Dragonfly publishes per-band SNR; the labels are themselves "
              "mapped from Landsat, so their own error is inside every RMSE."))
 
-    # ---- 7. budget
-    story.append(P("7. Budget lines this report backs", "h1"))
+    # ---- what the budgets take from this report
     story.append(P(
-        "The camera is the same in every budget: the Mantis's standard multispectral block with four SWIR filters, "
-        "the configuration section 4 supports, at the team's US$60,000. The board follows each budget's processing "
-        "requirement (section 5): the Lean budget's 43 s allows the Q7; the Recommended budget's margin of two and "
-        "the High performance budget's real time need the Q8."))
-    story += budget_table(B, "Ecology")
+        "<b>What the budgets take from this report.</b> The camera is the same in every budget: the Mantis's "
+        "standard multispectral block with four SWIR filters, the configuration section 4 supports. The board follows "
+        "each budget's processing requirement (section 5) and its power: every budget takes the Q8"
+        + board_sentence(B) + ", since the Q7's 35.6 s a scene keeps the Mantis reading out for long enough that the "
+        "Lean budget's power does not close. Prices and the other lines are in the Budget report."))
 
-    # ---- 8. trust and sources
-    story.append(P("8. How far to trust these numbers", "h1"))
+    # ---- 7. trust and sources
+    story.append(P("7. How far to trust these numbers", "h1"))
     story += bullets([
         "<b>Solid.</b> The ranking of the Mantis modes, and the comparisons with CFFDRS: every one is paired over "
         "whole fires or 15 fits on ground the models never saw.",
